@@ -49,6 +49,10 @@ export interface BookingRefund {
   note: string | null;
 }
 
+export interface WalletRefund extends BookingRefund {
+  paymentId: string;
+}
+
 /** One slot of a booking (a booking holds 1 to 4 on one ground and date). `price` is in the smallest unit. */
 export interface BookingSlot extends SlotMinutes {
   /** Missing on a customer's (public) booking. */
@@ -139,6 +143,7 @@ export interface BookingEvent {
 export interface BookingDetail extends Booking {
   customer: Booking["customer"] & { totalBookings: number };
   payments: BookingPayment[];
+  walletRefunds?: WalletRefund[];
   /** Newest first. */
   events: BookingEvent[];
 }

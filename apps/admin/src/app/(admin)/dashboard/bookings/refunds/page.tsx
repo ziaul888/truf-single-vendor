@@ -167,8 +167,7 @@ function RefundBookingsView() {
       </div>
 
       <p className="text-muted-foreground text-xs">
-        Send bKash/Nagad refunds from your own app, then record them on the booking. Other methods
-        show the recorded refund.
+        Send bKash or Nagad refunds in your wallet app, then mark each refund as sent here and record the reason.
       </p>
 
       {refunds.isLoading || refunds.isPlaceholderData ? (
@@ -192,7 +191,7 @@ function RefundBookingsView() {
         <>
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {refunds.data.data.map((booking) => (
-              <RefundBookingCard key={booking.id} booking={booking} />
+              <RefundBookingCard key={booking.id} booking={booking} dueOnly={status === "due"} method={method === "all" ? undefined : method} />
             ))}
           </div>
           <BookingsPagination
@@ -221,6 +220,11 @@ function RefundBookingsView() {
           {filtered && (
             <Button variant="outline" className="mt-4" onClick={clearFilters}>
               Clear filters
+            </Button>
+          )}
+          {page > 1 && (
+            <Button variant="outline" className="mt-4" onClick={() => setPage(page - 1)}>
+              Previous page
             </Button>
           )}
         </div>

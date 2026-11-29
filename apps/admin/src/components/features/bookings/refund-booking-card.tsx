@@ -5,16 +5,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBookingSlots } from "@/lib/booking-slots";
 import { formatEventTime, formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
+import type { PaymentMethod } from "@/types/booking";
 import type { RefundBooking } from "@/types/refund-booking";
 import { PAYMENT_METHOD_LABEL } from "./booking-status-helpers";
+import { RefundTransferRow } from "./refund-card";
 
-export function RefundBookingCard({ booking }: { booking: RefundBooking }) {
+export function RefundBookingCard({ booking, dueOnly, method }: {
+  booking: RefundBooking;
+  dueOnly: boolean;
+  method?: PaymentMethod;
+}) {
   const refund = booking.refundSummary;
   const due = refund.status === "due";
   const href = `/dashboard/bookings/${booking.id}`;
+  const transfers = booking.walletRefunds?.filter((item) =>
+    (!dueOnly || !item.sentAt) && (!method || item.method === method)
+  );
 
   return (
-    <Card className="min-w-0">
+    <Card role="article" aria-label={`Refund for booking ${booking.bookingNumber}`} className="min-w-0">
       <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href={href} className="text-primary font-mono text-xs font-medium hover:underline">
@@ -74,13 +83,17 @@ export function RefundBookingCard({ booking }: { booking: RefundBooking }) {
 
         {booking.cancelReason && (
           <p className="text-muted-foreground text-sm break-words">
-            Cancellation: {booking.cancelReason}
+            Cancellation reason: {booking.cancelReason}
           </p>
         )}
 
-        <Button variant={due ? "default" : "outline"} asChild className="min-h-11 w-full">
+        {transfers?.map((item) => (
+          <RefundTransferRow key={item.paymentId} booking={booking} refund={item} />
+        ))}
+
+        <Button variant="outline" asChild className="min-h-11 w-full">
           <Link href={href}>
-            {due ? "View & record refund" : "View booking"}
+            {due && !transfers?.length ? "View & record refund" : "View booking"}
             <ArrowRight />
           </Link>
         </Button>

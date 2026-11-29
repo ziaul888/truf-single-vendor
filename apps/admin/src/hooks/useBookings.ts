@@ -185,7 +185,7 @@ export function useUndoNoShow() {
 export function useMarkRefundSent() {
   const { client } = useDashboardApi();
   return useBookingMutation(
-    async ({ id, ...body }: { id: string; note?: string }) =>
+    async ({ id, ...body }: { id: string; paymentId?: string; note?: string }) =>
       (await client.post(`/admin/bookings/${id}/refund-sent`, body)).data.data as Booking
   );
 }
