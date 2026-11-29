@@ -1,6 +1,12 @@
-import { GroundDetailSkeleton } from "@/components/portal/loading/ground-detail-skeleton";
+import { LoaderCircle } from "lucide-react";
 
-// Mirrors the ground detail layout: breadcrumb, gallery, details and the slot picker.
 export default function GroundDetailLoading() {
-  return <GroundDetailSkeleton />;
+  return (
+    <div className="page-loading grid min-h-[60dvh] place-items-center">
+      <p role="status" className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+        <LoaderCircle aria-hidden className="size-6 text-primary motion-safe:animate-spin" />
+        Loading ground details…
+      </p>
+    </div>
+  );
 }

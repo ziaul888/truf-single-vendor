@@ -5,7 +5,7 @@ import { useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarDays, CalendarX2, Clock, RotateCw, Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarX2, Clock, LoaderCircle, RotateCw, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Ground } from "@/types/api";
 import type { PublicClosure, PublicSlot } from "@/types/slot";
@@ -13,7 +13,6 @@ import { formatPeakRanges } from "@/lib/ground-format";
 import {
   addDays, formatSlotsParam, slotClockLabel, slotCountLabel, slotStartTime, venueToday,
 } from "@/lib/slot-format";
-import { slotTimesGridClass } from "@/components/portal/loading/slot-picker-skeleton";
 import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
 import { takaLabel } from "@/components/portal/checkout/checkout-totals";
 import { useCheckoutOptions } from "@/hooks/useCheckoutOptions";
@@ -155,7 +154,8 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
             )}
           </div>
           {isLoading ? (
-            <p role="status" className="flex min-h-16 items-center rounded-xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            <p role="status" className="flex min-h-16 items-center gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+              <LoaderCircle aria-hidden className="size-4 shrink-0 text-primary motion-safe:animate-spin" />
               Checking available times…
             </p>
           ) : isError ? (
@@ -279,7 +279,7 @@ function HourGrid({
   slots: PublicSlot[]; selected: string[]; atLimit: boolean; onPick: (time: string) => void;
 }) {
   return (
-    <div className={slotTimesGridClass}>
+    <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4">
       {slots.map((slot) => {
         const { available, isPeak } = slot;
         const time = slotStartTime(slot);

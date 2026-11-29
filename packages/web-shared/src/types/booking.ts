@@ -194,6 +194,7 @@ export interface CheckoutOptions {
   cashDepositPercent?: number | null;
   balanceDueHours?: number;
   balanceCheckoutMinimum?: { date: string; time: string } | null;
+  bookingMoneyClosesAt?: string;
 }
 
 export const CHECKOUT_METHODS = ["card", "cash", ...WALLET_METHODS] as const;

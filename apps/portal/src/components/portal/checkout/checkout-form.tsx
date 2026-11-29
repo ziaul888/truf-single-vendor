@@ -18,7 +18,7 @@ import { formatSlotDate, formatSlotsParam, slotStartMinute, slotStartTime } from
 import { bookingSlotLimit } from "@/lib/booking-limits";
 import type { PublicSlot } from "@/types/slot";
 import { slotsSubtotal, takaLabel } from "./checkout-totals";
-import { useCheckoutOptions } from "@/hooks/useCheckoutOptions";
+import { useCheckoutDepositWindow } from "@/hooks/useCheckoutOptions";
 import { DepositWalletPicker, WalletFields } from "./wallet-fields";
 import { cashDepositAmount } from "@/lib/cash-deposit";
 import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
@@ -29,6 +29,7 @@ interface FormError { message: string; slotTaken: boolean; myBookings?: boolean 
 
 const CHECKOUT_ACTION_CLASS =
   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-center text-sm font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+const DEPOSIT_WINDOW_CLOSED = "This slot requires full payment. If you already sent booking money, contact the venue before paying again.";
 
 export function CheckoutForm({
   groundId, date, slots, initialMethod = "card",
@@ -41,7 +42,9 @@ export function CheckoutForm({
   const slug = useTurfPortal()?.slug;
   const router = useRouter();
   const queryClient = useQueryClient();
-  const options = useCheckoutOptions();
+  const firstSlot = slots[0];
+  const firstStart = firstSlot && slotStartTime(firstSlot);
+  const { options, requireFull, cutoffPassed } = useCheckoutDepositWindow(date, firstStart);
   const maxSlots = bookingSlotLimit(options.data);
   const exceedsSlotLimit = slots.length > maxSlots;
   // Signed-in customers book on their verified phone (read-only); name and email are prefilled.
@@ -70,12 +73,7 @@ export function CheckoutForm({
 
   // An older API without the field still takes card payments.
   const cardEnabled = !!options.data && options.data.cardEnabled !== false;
-  const minimum = options.data?.balanceCheckoutMinimum;
   const balanceHours = options.data?.balanceDueHours ?? 0;
-  const firstSlot = slots[0];
-  const firstStart = firstSlot && slotStartTime(firstSlot);
-  const requireFull = Boolean(minimum && firstStart &&
-    `${date}T${firstStart}` <= `${minimum.date}T${minimum.time}`);
   const cashEnabled = (options.data?.cashEnabled ?? false) && !requireFull;
   const balanceDeadline = balanceHours > 0 && firstStart
     ? new Date(Date.parse(`${date}T${firstStart}Z`) - balanceHours * 3_600_000).toISOString()
@@ -105,12 +103,22 @@ export function CheckoutForm({
   // Keep the form's value on the method shown, so the wallet fields are validated when they apply.
   useEffect(() => {
     if (options.data && chosen !== method) setValue("paymentMethod", method);
-  }, [options.data, chosen, method, setValue]);
+    if (requireFull && chosen === "cash") {
+      setValue("reference", "");
+      setValue("payerNumber", "");
+      setValue("acceptTerms", false);
+    }
+  }, [options.data, chosen, method, requireFull, setValue]);
 
   const onSubmit = async (values: CheckoutFormValues) => {
     setFormError(null);
     if (exceedsSlotLimit) {
       setFormError({ message: `You can book up to ${maxSlots} slots at a time. Pick fewer slots and try again.`, slotTaken: true });
+      return;
+    }
+    if (bookingMoneyOn && cutoffPassed()) {
+      await options.refetch();
+      setFormError({ message: DEPOSIT_WINDOW_CLOSED, slotTaken: false });
       return;
     }
     try {
@@ -160,6 +168,12 @@ export function CheckoutForm({
     } else if (err.code === "TOO_MANY_SLOTS") {
       options.refetch();
       setFormError({ message: "Your selection exceeds the current booking limit. Pick fewer slots and try again.", slotTaken: true });
+    } else if (err.code === "BOOKING_MONEY_WINDOW_CLOSED" || err.code === "BALANCE_TERMS_CHANGED") {
+      void options.refetch();
+      setValue("reference", "");
+      setValue("payerNumber", "");
+      setValue("acceptTerms", false);
+      setFormError({ message: err.code === "BOOKING_MONEY_WINDOW_CLOSED" ? DEPOSIT_WINDOW_CLOSED : err.message, slotTaken: false });
     } else if (err.code === "SLOTS_MUST_SHARE_GROUND_DATE") {
       setFormError({ message: "All slots in one booking must be on the same ground and day.", slotTaken: true });
     } else if (err.code === "TOO_MANY_ATTEMPTS") {
@@ -233,7 +247,9 @@ export function CheckoutForm({
             balanceDeadline={deadlineLabel}
           />
         )}
-        {requireFull && <p className="mt-2 text-sm text-muted-foreground">This slot requires full payment.</p>}
+        {requireFull && formError?.message !== DEPOSIT_WINDOW_CLOSED && (
+          <p role="status" className="mt-2 text-sm text-muted-foreground">{DEPOSIT_WINDOW_CLOSED}</p>
+        )}
         {/* Signed out, cash and wallets ask to sign in first, before any TrxID is typed (it would be lost on the way). */}
         {needsSignIn
           ? !sessionPending && (

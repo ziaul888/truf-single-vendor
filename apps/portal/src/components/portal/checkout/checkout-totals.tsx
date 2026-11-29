@@ -3,7 +3,7 @@
 import { fromMinorUnits } from "@/lib/ground-format";
 import { slotStartTime, slotTimeLabel } from "@/lib/slot-format";
 import type { PublicSlot } from "@/types/slot";
-import { useCheckoutOptions } from "@/hooks/useCheckoutOptions";
+import { useCheckoutDepositWindow } from "@/hooks/useCheckoutOptions";
 import { cashDepositAmount } from "@/lib/cash-deposit";
 
 /** "৳1,550" from an amount in the smallest unit. */
@@ -14,14 +14,13 @@ export const slotsSubtotal = (slots: Pick<PublicSlot, "price">[]) => slots.reduc
 
 /** Price lines for the summary sidebar: one per slot, the service fee from turf-api once, and the total. */
 export function CheckoutTotals({ slots }: { slots: PublicSlot[] }) {
-  const { data: options, isPending, isLoadingError } = useCheckoutOptions();
+  const first = slots[0];
+  const { options: query, requireFull } = useCheckoutDepositWindow(first?.date, first && slotStartTime(first));
+  const { data: options, isPending, isLoadingError } = query;
   const fee = options ? takaLabel(options.serviceFee) : isPending ? "…" : "—";
   const total = options ? takaLabel(slotsSubtotal(slots) + options.serviceFee) : isPending ? "…" : "—";
 
-  const minimum = options?.balanceCheckoutMinimum;
-  const first = slots[0];
-  const tooLateForDeposit = minimum && first && `${first.date}T${slotStartTime(first)}` <= `${minimum.date}T${minimum.time}`;
-  const depositPercent = options?.cashEnabled && !tooLateForDeposit ? (options.cashDepositPercent ?? null) : null;
+  const depositPercent = options?.cashEnabled && !requireFull ? (options.cashDepositPercent ?? null) : null;
 
   return (
     <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">

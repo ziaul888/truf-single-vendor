@@ -25,7 +25,7 @@ export function CancelBooking({
       onCancelled(updated);
     },
     onError: (error) => {
-      if (error instanceof PortalApiError && ["CANCELLATION_WINDOW_PASSED", "BOOKING_CHANGED", "BOOKING_ALREADY_CANCELLED", "PAYMENT_UNDER_REVIEW"].includes(error.code ?? "")) onStale();
+      if (error instanceof PortalApiError && ["CANCELLATION_WINDOW_PASSED", "BALANCE_DEADLINE_PASSED", "BOOKING_CHANGED", "BOOKING_ALREADY_CANCELLED", "PAYMENT_UNDER_REVIEW"].includes(error.code ?? "")) onStale();
     },
   });
 

@@ -31,7 +31,8 @@ async function call<T>(path: string, init?: RequestInit, slug?: string): Promise
   return json.data as T;
 }
 
-export const getCheckoutOptions = (slug?: string) => call<CheckoutOptions>("/checkout/options", undefined, slug);
+export const getCheckoutOptions = (slug?: string, slot?: { date: string; startTime: string }) =>
+  call<CheckoutOptions>(`/checkout/options${slot ? `?${new URLSearchParams(slot)}` : ""}`, undefined, slug);
 
 export const startCheckout = (body: {
   groundId: string;
