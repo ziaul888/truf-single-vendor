@@ -5,6 +5,7 @@ export function proxy(req: NextRequest) {
   if (
     pathname === "/platform/login" ||
     pathname === "/platform/app-icon" ||
+    pathname === "/platform/manifest.webmanifest" ||
     pathname === "/platform/platform-icon.svg" ||
     req.cookies.get("platform_token")?.value
   ) {

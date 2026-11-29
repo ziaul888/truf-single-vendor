@@ -13,7 +13,7 @@ import { formatPeakRanges } from "@/lib/ground-format";
 import {
   addDays, formatSlotsParam, slotClockLabel, slotCountLabel, slotStartTime, venueToday,
 } from "@/lib/slot-format";
-import { SlotTimesSkeleton, slotTimesGridClass } from "@/components/portal/loading/slot-picker-skeleton";
+import { slotTimesGridClass } from "@/components/portal/loading/slot-picker-skeleton";
 import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
 import { takaLabel } from "@/components/portal/checkout/checkout-totals";
 import { useCheckoutOptions } from "@/hooks/useCheckoutOptions";
@@ -155,10 +155,9 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
             )}
           </div>
           {isLoading ? (
-            <div role="status">
-              <span className="sr-only">Loading booking times</span>
-              <SlotTimesSkeleton />
-            </div>
+            <p role="status" className="flex min-h-16 items-center rounded-xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+              Checking available times…
+            </p>
           ) : isError ? (
             <div className="rounded-xl border bg-muted/30 px-4 py-3 text-sm">
               <p role="alert" className="font-medium">Couldn’t load booking times.</p>

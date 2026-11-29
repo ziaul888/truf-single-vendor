@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   applicationName: PRODUCT_NAME,
   alternates: { canonical: "./" },
   icons: DEFAULT_TAB_ICONS,
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: `${PRODUCT_NAME} Admin` },
 };
 
 export default function RootLayout({

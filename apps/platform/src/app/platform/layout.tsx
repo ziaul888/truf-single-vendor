@@ -13,8 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
           icon: { url: "/platform/app-icon?size=32", sizes: "32x32", type: "image/png" },
           apple: { url: "/platform/app-icon?size=180", sizes: "180x180", type: "image/png" },
         }
-      : { icon: "/platform/platform-icon.svg", apple: "/platform/platform-icon.svg" },
-    appleWebApp: { title },
+      : { icon: "/platform/platform-icon.svg", apple: "/platform/app-icon?size=180" },
+    manifest: "/platform/manifest.webmanifest",
+    appleWebApp: { capable: true, title },
     openGraph: { title, siteName: title, description, images: [] },
     twitter: { card: "summary", title, description, images: [] },
   };

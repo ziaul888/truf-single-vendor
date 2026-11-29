@@ -3,7 +3,7 @@ import { SkeletonLine } from "./skeleton-line";
 
 export const slotTimesGridClass = "grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4";
 
-export function SlotTimesSkeleton() {
+function SlotTimesSkeleton() {
   return (
     <div className={slotTimesGridClass} aria-hidden>
       {Array.from({ length: 4 }, (_, i) => <SkeletonBlock key={i} className="h-16" />)}

@@ -1,14 +1,15 @@
 import { getPublicVenue } from "@/services/website-settings";
 import { appIcons } from "@/lib/app-icons";
 import { PRODUCT_NAME } from "@/lib/product-name";
+import { manifestResponse } from "@/lib/pwa-manifest";
 
 /**
- * The staff app, installable from the dashboard. Its own id and start page, so staff can keep it on
+ * The staff app, installable from sign-in and the dashboard. Its own id and start page, so staff can keep it on
  * the home screen next to the customer app. Scope is the whole site: signing in happens on /login.
  */
 export async function GET() {
   const venue = await getPublicVenue();
-  const manifest = {
+  return manifestResponse({
     id: "/dashboard",
     name: `${venue.name} Admin`,
     short_name: `${PRODUCT_NAME} Admin`,
@@ -20,8 +21,5 @@ export async function GET() {
     background_color: "#ffffff",
     theme_color: "#ffffff",
     icons: appIcons("/admin-icon"),
-  };
-  return new Response(JSON.stringify(manifest), {
-    headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" },
   });
 }

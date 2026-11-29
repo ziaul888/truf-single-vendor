@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Facebook, Instagram, MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { getPublicWebsite } from "@/services/website-settings";
 import { bookingHref } from "@/services/portal-grounds";
-import type { WebsiteSettings } from "@/validations/website-settings";
 import type { PublicVenue } from "@/types/settings";
 import { VenueMark } from "@/components/portal/venue-mark";
 import { MobileMenu } from "@/components/portal/mobile-menu";
@@ -10,6 +9,7 @@ import { AdminDashboardLink } from "@/components/portal/admin-dashboard-link";
 import { CustomerNav } from "@/components/portal/account/customer-nav";
 import { CustomerSignInProvider } from "@/components/portal/account/customer-sign-in-dialog";
 import { PortalTabBar } from "@/components/portal/portal-tab-bar";
+import { PortalFooter } from "@/components/portal/portal-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FootballClickFeedback } from "@/components/portal/football-click-feedback";
 import { PortalLink as Link, TurfPortalScope } from "@/components/portal/turf-portal-scope";
@@ -31,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     ...(slug && { alternates: { canonical: turfPortalPath(slug) } }),
     icons: tabIcons(slug ? { turf: slug } : undefined),
+    manifest: slug ? `/manifest.webmanifest?turf=${encodeURIComponent(slug)}` : "/manifest.webmanifest",
     ...socialMetadata({ title: venue.name, description, siteName: venue.name }),
     appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: venue.name },
   };
@@ -38,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const slug = await getTurfPortalSlug();
-  const [{ venue, social }, bookHref, homePath] = await Promise.all([
+  const [{ venue, social, sections }, bookHref, homePath] = await Promise.all([
     getPublicWebsite(slug), bookingHref(slug), getTurfPortalHome(slug),
   ]);
   return (
@@ -53,7 +54,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <CustomerSignInProvider>
           <PortalHeader venue={venue} bookHref={bookHref} />
           <main id="portal-main" tabIndex={-1} className="flex-1">{children}</main>
-          <PortalFooter venue={venue} social={social} />
+          <PortalFooter venue={venue} social={social} bookHref={bookHref} showBookingGuide={sections.howItWorks.enabled} />
           <PortalTabBar bookHref={bookHref} />
         </CustomerSignInProvider>
       </FootballClickFeedback>
@@ -105,59 +106,5 @@ function PortalHeader({ venue, bookHref }: { venue: PublicVenue; bookHref: strin
         </div>
       </div>
     </header>
-  );
-}
-
-const SOCIAL_LINKS = [
-  { key: "facebook", label: "Facebook", Icon: Facebook },
-  { key: "instagram", label: "Instagram", Icon: Instagram },
-  { key: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
-] as const;
-
-function PortalFooter({
-  venue, social,
-}: {
-  venue: PublicVenue; social: WebsiteSettings["social"];
-}) {
-  const socialLinks = SOCIAL_LINKS.filter(({ key }) => social[key]);
-  return (
-    <footer className="border-t border-white/10 bg-sidebar text-sidebar-foreground">
-      <div className="portal-safe-x mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 py-5 text-xs md:flex-row md:items-center md:gap-4 md:px-6 md:py-10 lg:px-8">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <VenueMark logoUrl={venue.logoUrl} name={venue.name} size="sm" />
-          <span className="text-base font-extrabold">{venue.name}</span>
-          {venue.tagline && (
-            <>
-              <span className="opacity-40">·</span>
-              <span className="opacity-60">{venue.tagline}</span>
-            </>
-          )}
-        </div>
-        {socialLinks.length > 0 && (
-          <div className="flex items-center gap-3">
-            {socialLinks.map(({ key, label, Icon }) => (
-              <a key={key} href={social[key]} target="_blank" rel="noopener noreferrer" aria-label={label} className="grid min-h-11 min-w-11 place-items-center opacity-70 hover:text-accent hover:opacity-100">
-                <Icon className="h-4 w-4" />
-              </a>
-            ))}
-          </div>
-        )}
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {venue.phone && (
-            <a href={`tel:${venue.phone.replace(/\s/g, "")}`} className="hover:text-accent">Call {venue.phone}</a>
-          )}
-          {venue.email && <a href={`mailto:${venue.email}`} className="hover:text-accent">{venue.email}</a>}
-          {process.env.NODE_ENV !== "production" && (
-            <a
-              href="/login"
-              className="rounded border border-accent/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent hover:bg-accent hover:text-accent-foreground"
-            >
-              dev · admin
-            </a>
-          )}
-        </div>
-        <span className="opacity-40">© {new Date().getFullYear()} {venue.name}</span>
-      </div>
-    </footer>
   );
 }

@@ -22,11 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     openGraph: { title, description, siteName: PRODUCT_NAME, images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
-    appleWebApp: null,
+    manifest: "/saas/manifest.webmanifest",
+    appleWebApp: { capable: true, title: PRODUCT_NAME },
     icons: logoUrl ? {
       icon: { url: "/saas/app-icon?size=32", sizes: "32x32", type: "image/png" },
       apple: { url: "/saas/app-icon?size=180", sizes: "180x180", type: "image/png" },
-    } : { icon: "/saas/platform-icon.svg", apple: "/saas/platform-icon.svg" },
+    } : { icon: "/saas/platform-icon.svg", apple: "/saas/app-icon?size=180" },
   };
 }
 

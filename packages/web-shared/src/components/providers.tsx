@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ThemeProvider } from "next-themes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function Providers({
   children,
@@ -23,6 +23,14 @@ export function Providers({
         },
       })
   );
+
+  useEffect(() => {
+    // All four apps use the same script when hosted behind the portal gateway.
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.register("/pwa-worker.js").catch(() => {
+      // The app still works as a regular website when registration is unavailable.
+    });
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
