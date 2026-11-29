@@ -12,7 +12,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${title} · ${venue.name}`,
     icons: tabIcons(isOwner ? "owner" : undefined, "/admin-icon"),
-    manifest: "/admin.webmanifest",
     appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: `${venue.name} Admin` },
   };
 }

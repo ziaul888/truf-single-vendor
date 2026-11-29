@@ -10,6 +10,7 @@ import { CustomerNav } from "@/components/portal/account/customer-nav";
 import { CustomerSignInProvider } from "@/components/portal/account/customer-sign-in-dialog";
 import { PortalTabBar } from "@/components/portal/portal-tab-bar";
 import { PortalFooter } from "@/components/portal/portal-footer";
+import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FootballClickFeedback } from "@/components/portal/football-click-feedback";
 import { PortalLink as Link, TurfPortalScope } from "@/components/portal/turf-portal-scope";
@@ -18,6 +19,10 @@ import { turfPortalPath } from "@/lib/turf-portal-path";
 import { socialMetadata, venueDescription } from "@/lib/seo";
 import { tabIcons } from "@/lib/app-icons";
 import { cn } from "@/lib/utils";
+
+function portalManifest(slug?: string) {
+  return slug ? `/manifest.webmanifest?turf=${encodeURIComponent(slug)}` : "/manifest.webmanifest";
+}
 
 /** The browser / status bar takes the header colour (the sidebar token is dark in every theme). */
 export const viewport: Viewport = { themeColor: "#110d0c" };
@@ -31,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     ...(slug && { alternates: { canonical: turfPortalPath(slug) } }),
     icons: tabIcons(slug ? { turf: slug } : undefined),
-    manifest: slug ? `/manifest.webmanifest?turf=${encodeURIComponent(slug)}` : "/manifest.webmanifest",
+    manifest: portalManifest(slug),
     ...socialMetadata({ title: venue.name, description, siteName: venue.name }),
     appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: venue.name },
   };
@@ -56,6 +61,12 @@ export default async function PortalLayout({ children }: { children: React.React
           <main id="portal-main" tabIndex={-1} className="flex-1">{children}</main>
           <PortalFooter venue={venue} social={social} bookHref={bookHref} showBookingGuide={sections.howItWorks.enabled} />
           <PortalTabBar bookHref={bookHref} />
+          <PwaInstallPrompt
+            appName={venue.name}
+            manifest={portalManifest(slug)}
+            paths={[homePath]}
+            className="bottom-[calc(var(--portal-tabs-height)+0.75rem+env(safe-area-inset-bottom))] md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          />
         </CustomerSignInProvider>
       </FootballClickFeedback>
     </TurfPortalScope>

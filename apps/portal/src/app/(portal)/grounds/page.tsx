@@ -17,7 +17,7 @@ import { GroundsFilterSidebar } from "@/components/portal/grounds-filter-sidebar
 import { GroundsSortSelect } from "@/components/portal/grounds-sort-select";
 import { FormatBadge } from "@/components/portal/format-badge";
 import { GroundsDateBar } from "@/components/portal/grounds-date-bar";
-import { GroundFreeSlots } from "@/components/portal/ground-free-slots";
+import { GroundFreeSlots, GroundSearchSelection } from "@/components/portal/ground-free-slots";
 import type { PublicSlot } from "@/types/slot";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,9 +41,9 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
   const filtered = Boolean(sport || format || surface);
   const today = venueToday(0, venue.locale.timezone);
   const date = query.date ?? today;
-  const slotsByGround = await slotsFor(sorted.map((g) => g.id), date, slug);
+  const freeByGround = await freeSlotsFor(sorted.map((g) => g.id), date, slug);
   // Grounds with free slots come first while preserving the chosen sort within each group.
-  const hasFree = (id: string) => slotsByGround.get(id)?.some((s) => s.available) ?? false;
+  const hasFree = (id: string) => freeByGround[id].length > 0;
   const grounds = sorted.sort((a, b) => Number(hasFree(b.id)) - Number(hasFree(a.id)));
 
   return (
@@ -56,7 +56,12 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
         <div className="mt-4">
           <ResultsHeader count={grounds.length} query={query} venueName={venue.name} />
         </div>
-        <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-5">
+        <GroundSearchSelection
+          key={JSON.stringify([date, sport, format, surface])}
+          date={date}
+          freeByGround={freeByGround}
+          className="mt-3 grid gap-3 sm:mt-4 sm:gap-5"
+        >
           {grounds.length === 0 && (
             <p className="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm md:col-span-2">
               {filtered
@@ -112,11 +117,11 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
                 </div>
               </div>
               <div className="border-t p-3 sm:p-4">
-                <GroundFreeSlots groundId={g.id} date={date} slots={slotsByGround.get(g.id) ?? []} />
+                <GroundFreeSlots groundId={g.id} />
               </div>
             </article>
           ))}
-        </div>
+        </GroundSearchSelection>
       </div>
     </div>
   );
@@ -137,8 +142,11 @@ function ResultsHeader({ count, query, venueName }: { count: number; query: Grou
   );
 }
 
-/** Each ground's slots on one day, fetched in parallel. */
-async function slotsFor(groundIds: string[], date: string, slug?: string): Promise<Map<string, PublicSlot[]>> {
-  const lists = await Promise.all(groundIds.map((id) => getPublicSlots(id, date, slug)));
-  return new Map(groundIds.map((id, i) => [id, lists[i]]));
+/** Each ground's available slots on one day, fetched in parallel. */
+async function freeSlotsFor(groundIds: string[], date: string, slug?: string): Promise<Record<string, PublicSlot[]>> {
+  const entries = await Promise.all(groundIds.map(async (id) => {
+    const slots = await getPublicSlots(id, date, slug);
+    return [id, slots.filter((slot) => slot.available)] as const;
+  }));
+  return Object.fromEntries(entries);
 }

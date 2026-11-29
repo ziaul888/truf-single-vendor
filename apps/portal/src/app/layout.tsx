@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import { Providers } from "@/components/providers";
+import { pwaInstallCapture } from "@/lib/pwa-install-capture";
 import { siteUrl } from "@/lib/site-url";
 import { DEFAULT_TAB_ICONS } from "@/lib/app-icons";
 import { PRODUCT_NAME } from "@/lib/product-name";
@@ -28,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={inter.className}>
+        <Script id="turfops-install-capture" strategy="beforeInteractive">{pwaInstallCapture}</Script>
         <Providers themeStorageKey="portal-theme">
           {children}
           {/* Full screen on a phone, toasts clear the status bar. */}
