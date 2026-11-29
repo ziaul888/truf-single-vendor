@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { Topbar } from "@/components/topbar";
 import { AdminTabBar } from "@/components/admin-tab-bar";
 import { useMe, type DashboardAudience } from "@/hooks/useMe";
+import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { DashboardAudienceProvider } from "@/components/dashboard-audience";
 import { TenantDashboardContent } from "@/components/tenant-dashboard-content";
 import { DashboardAccent } from "@/components/dashboard-accent";
@@ -24,7 +25,9 @@ export function DashboardShell({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const { data: me } = useMe(audience);
+  useScrollRestoration(mainRef);
   const tenant = me && "tenant" in me ? me.tenant : undefined;
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export function DashboardShell({
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <Topbar audience={audience} />
-            <main className={cn("relative flex-1 overflow-y-auto py-4 md:py-6", styles.content)}>
+            <main ref={mainRef} className={cn("relative flex-1 overflow-y-auto py-4 md:py-6", styles.content)}>
               {audience === "owner" ? <TenantDashboardContent>{children}</TenantDashboardContent> : children}
             </main>
             <AdminTabBar menuOpen={mobileOpen} />

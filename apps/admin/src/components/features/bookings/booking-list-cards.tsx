@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { hasGroundChoice, useGrounds } from "@/hooks/useGrounds";
 import { formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
 import { formatBookingSlots } from "@/lib/booking-slots";
+import { cn } from "@/lib/utils";
 import type { Booking } from "@/types/booking";
 import { Phone, UserX, XCircle } from "lucide-react";
 import { PAYMENT_STATUS_LABEL, canMarkNoShow, hasBookingMoney, isCancellable, paymentStatusVariant } from "./booking-status-helpers";
@@ -16,7 +17,10 @@ import { RefundBadge } from "./refund-badge";
 import { RepeatBadge } from "./repeat-badge";
 import { WalletBadge } from "./wallet-payment-info";
 
-const DANGER_BTN = "h-10 text-destructive hover:bg-destructive/10 hover:text-destructive";
+/** Equal shares of the line, so the actions line up whichever ones a booking offers. The basis is
+ *  what "No-show" needs, so at 320px the third action wraps rather than clipping its label. */
+const ACTION_BTN = "h-11 grow basis-24 px-2";
+const DANGER_BTN = "text-destructive hover:bg-destructive/10 hover:text-destructive";
 
 interface BookingListCardsProps {
   bookings: Booking[];
@@ -69,21 +73,23 @@ function BookingListCard({ booking: b, showGround, onCancel, onNoShow }: Omit<Bo
         {b.refund && <RefundBadge refund={b.refund} />}
         {b.walletPayment && <WalletBadge payment={b.walletPayment} bookingMoney={hasBookingMoney(b)} />}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusCell booking={b} onCancel={onCancel} triggerClassName="h-10 w-36" />
-        <Button variant="outline" size="sm" className="h-10" asChild>
-          <Link href={`/dashboard/bookings/${b.id}`}>View</Link>
-        </Button>
-        {isCancellable(b) && (
-          <Button variant="ghost" size="sm" className={DANGER_BTN} onClick={() => onCancel(b)}>
-            <XCircle className="h-4 w-4" />Cancel
+      <div className="space-y-2">
+        <StatusCell booking={b} onCancel={onCancel} triggerClassName="h-11 w-full" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className={ACTION_BTN} asChild>
+            <Link href={`/dashboard/bookings/${b.id}`}>View</Link>
           </Button>
-        )}
-        {canMarkNoShow(b) && (
-          <Button variant="ghost" size="sm" className={DANGER_BTN} onClick={() => onNoShow(b)}>
-            <UserX className="h-4 w-4" />No-show
-          </Button>
-        )}
+          {isCancellable(b) && (
+            <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onCancel(b)}>
+              <XCircle className="h-4 w-4" />Cancel
+            </Button>
+          )}
+          {canMarkNoShow(b) && (
+            <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onNoShow(b)}>
+              <UserX className="h-4 w-4" />No-show
+            </Button>
+          )}
+        </div>
       </div>
     </li>
   );

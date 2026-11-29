@@ -17,6 +17,7 @@ import { socialMetadata } from "@/lib/seo";
 import { GroundLocation } from "@/components/portal/ground-location";
 import { GroundRules } from "@/components/portal/ground-rules";
 import { directionsUrl } from "@/lib/maps";
+import { cn } from "@/lib/utils";
 import { durationLabel } from "@/lib/slot-format";
 import type { Ground } from "@/types/api";
 import { GroundDetailFrame } from "@/components/portal/ground-detail-frame";
@@ -70,7 +71,7 @@ export default async function GroundDetailPage({
       <GroundDetailFrame
         breadcrumb={<Breadcrumb name={ground.name} single={grounds.length === 1} />}
         gallery={ground.images?.length ? <Gallery images={ground.images} /> : undefined}
-        heading={<Header ground={ground} location={location} />}
+        heading={<Header ground={ground} location={location} overPhoto={!!ground.images?.length} />}
         picker={<SlotPicker ground={ground} initialDate={typeof date === "string" ? date : undefined} />}
         details={(
           <>
@@ -106,7 +107,7 @@ function Gallery({ images }: { images: string[] }) {
   const [hero, ...rest] = images;
   if (!hero) return null;
   return (
-    <div className="grid aspect-video grid-cols-1 grid-rows-1 gap-2 overflow-hidden rounded-2xl bg-muted md:aspect-auto md:h-105 md:grid-cols-4 md:grid-rows-2">
+    <div className="grid aspect-video h-full grid-cols-1 grid-rows-1 gap-2 overflow-hidden rounded-2xl bg-muted md:aspect-auto md:h-105 md:grid-cols-4 md:grid-rows-2">
       <div className="relative md:col-span-2 md:row-span-2">
         <FallbackImage src={hero} alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
       </div>
@@ -119,33 +120,38 @@ function Gallery({ images }: { images: string[] }) {
   );
 }
 
-function Header({ ground, location }: { ground: Ground; location: string }) {
+/** Over a photo on phones the muted greys disappear, so the secondary text switches to the light ramp. */
+function Header({ ground, location, overPhoto }: { ground: Ground; location: string; overPhoto: boolean }) {
+  const muted = cn("text-muted-foreground", overPhoto && "max-md:text-sidebar-foreground/90");
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className={cn("flex items-start justify-between gap-4", overPhoto && "max-md:text-sidebar-foreground")}>
       <div className="min-w-0">
         <div className="mb-2 flex items-center gap-2">
           {ground.format && <FormatBadge format={ground.format} size="md" />}
-          <span className="text-xs capitalize text-muted-foreground">
+          <span className={cn("text-xs capitalize", muted)}>
             {[ground.sport, ground.surface?.replace("-", " ")].filter(Boolean).join(" · ")}
           </span>
         </div>
         <h1 className="wrap-anywhere text-2xl font-extrabold tracking-tight sm:text-4xl">{ground.name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={cn("mt-1 text-sm", muted)}>
           {ground.dimensions ? `${ground.dimensions} · ` : ""}
           {ground.amenities?.length ? ground.amenities.slice(0, 3).join(" · ") : ground.address}
         </p>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className={cn("mt-3 text-sm", muted)}>
           Open {pad(ground.openHour)}:00 — {pad(ground.closeHour)}:00
         </p>
         {location && (
           <a href={directionsUrl(location)} target="_blank" rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-accent">
+            className={cn("mt-1 inline-flex items-center gap-1.5 text-sm hover:text-accent", muted)}>
             <MapPin className="h-4 w-4 text-primary" />
             <span className="underline decoration-dotted underline-offset-2">{location}</span>
           </a>
         )}
       </div>
-      <ShareButton title={ground.name} className="shrink-0" />
+      <ShareButton
+        title={ground.name}
+        className={cn("shrink-0", overPhoto && "max-md:border-sidebar-foreground/40 max-md:bg-sidebar/40 max-md:backdrop-blur-md")}
+      />
     </div>
   );
 }

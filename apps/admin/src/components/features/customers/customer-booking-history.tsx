@@ -32,7 +32,7 @@ export function CustomerBookingHistory({
         {bookings.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No bookings yet.</p>
         ) : (
-          <Table>
+          <Table className="min-w-[740px]">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead className="text-xs">Booking</TableHead>

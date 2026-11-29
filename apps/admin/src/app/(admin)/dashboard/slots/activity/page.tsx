@@ -121,7 +121,7 @@ export default function SlotActivityPage() {
             <p className="text-sm">No activity{filtered ? " for these filters" : " yet"}.</p>
           </div>
         ) : (
-          <Table>
+          <Table className="min-w-[720px]">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead>When</TableHead>

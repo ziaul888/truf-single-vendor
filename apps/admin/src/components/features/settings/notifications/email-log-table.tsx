@@ -48,8 +48,8 @@ function LogRow({ entry }: { entry: EmailLogEntry }) {
 
 function LogBody({ entries }: { entries: EmailLogEntry[] }) {
   return (
-    <div className="overflow-x-auto">
-      <Table>
+    <div className="scrollbar-thin overflow-x-auto">
+      <Table className="min-w-[720px]">
         <TableHeader>
           <TableRow>
             <TableHead>When</TableHead>

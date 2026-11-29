@@ -13,10 +13,7 @@ import searchStyles from "./hero-search.module.css";
 import type { Ground } from "@/types/api";
 import type { WebsiteSettings } from "@/validations/website-settings";
 
-/**
- * On phones, put availability search ahead of the venue media.
- * Wider screens show the same form over the hero photo.
- */
+/** Availability search sits over the venue photo at every width. */
 export async function HeroSection({ hero, venueName, slug, timezone }: {
   hero: WebsiteSettings["hero"]; venueName: string; slug?: string; timezone?: string;
 }) {
@@ -25,7 +22,7 @@ export async function HeroSection({ hero, venueName, slug, timezone }: {
 
   return (
     <section className="relative flex flex-col md:h-112 md:justify-end md:overflow-hidden">
-      <div className="relative order-last h-28 overflow-hidden bg-sidebar md:absolute md:inset-0 md:h-auto">
+      <div className="absolute inset-0 overflow-hidden bg-sidebar">
         <FallbackImage
           src={hero.imageUrl}
           alt=""
@@ -39,7 +36,7 @@ export async function HeroSection({ hero, venueName, slug, timezone }: {
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-sidebar/10 to-sidebar/70" />
         <OpenNow grounds={grounds} timezone={timezone} />
       </div>
-      <div className={cn("portal-safe-x relative w-full py-4 md:px-6 md:pb-10 lg:px-8", styles.bookingCard)}>
+      <div className={cn("portal-safe-x relative w-full pb-4 pt-16 md:px-6 md:pb-10 md:pt-4 lg:px-8", styles.bookingCard)}>
         <BookingCard grounds={grounds} single={single} venueName={venueName} slug={slug} timezone={timezone} />
       </div>
     </section>
@@ -93,20 +90,20 @@ function BookingCard({ grounds, single, venueName, slug, timezone }: {
       restoreOnBack
       action={turfPortalPath(slug, single ? `/grounds/${single.id}` : "/grounds")}
       className={cn(
-        "mx-auto max-w-3xl rounded-2xl border bg-card p-4 text-card-foreground md:rounded-3xl md:border-sidebar-foreground/30 md:p-5 md:text-sidebar-foreground md:shadow-2xl md:inset-shadow-[0_1px_0_rgb(255_255_255_/_0.18)]",
+        "mx-auto max-w-3xl rounded-2xl border border-sidebar-foreground/30 p-4 text-sidebar-foreground shadow-2xl inset-shadow-[0_1px_0_rgb(255_255_255_/_0.18)] md:rounded-3xl md:p-5",
         searchStyles.panel,
       )}
     >
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1>
-          {subtitle && <p className="truncate text-xs text-muted-foreground md:text-sidebar-foreground/90">{subtitle}</p>}
+          {subtitle && <p className="truncate text-xs text-sidebar-foreground/90">{subtitle}</p>}
         </div>
         {price && (
           <p className="shrink-0 text-right">
-            {from && <span className="block text-[11px] text-muted-foreground md:text-sidebar-foreground/90">From</span>}
+            {from && <span className="block text-[11px] text-sidebar-foreground/90">From</span>}
             <span className="text-xl font-extrabold text-primary">{price}</span>
-            <span className="text-xs text-muted-foreground md:text-sidebar-foreground/90">/hr</span>
+            <span className="text-xs text-sidebar-foreground/90">/hr</span>
           </p>
         )}
       </div>

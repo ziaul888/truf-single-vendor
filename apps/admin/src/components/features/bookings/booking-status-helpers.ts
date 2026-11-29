@@ -2,7 +2,8 @@ import type {
   Booking, BookingEventType, BookingStatus, PaymentMethod, PaymentStatus, WalletPayment,
 } from "@/types/booking";
 import { toMinorUnits } from "@/lib/ground-format";
-import { slotPriceLabel, slotStartHours, venueHourNow, venueToday, type SlotTimes } from "@/lib/slot-format";
+import { slotEndHours, slotPriceLabel, slotStartHours, venueHourNow, venueToday, type SlotTimes } from "@/lib/slot-format";
+import { bookingSlots } from "@/lib/booking-slots";
 
 type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
@@ -80,8 +81,8 @@ export const eventDetailLabel = (detail: string) =>
 /** "৳ 1,500" from whole currency units (form values). */
 export const takaLabel = (major: number) => slotPriceLabel(toMinorUnits(major));
 
-/** Pending or confirmed bookings can still be cancelled; completed ones can't. */
-export const isCancellable = (b: Pick<Booking, "status">) => b.status === "pending" || b.status === "confirmed";
+/** The statuses turf-api will still cancel; completed, cancelled and no-show ones it won't. */
+export const isCancellableStatus = (b: Pick<Booking, "status">) => b.status === "pending" || b.status === "confirmed";
 
 /** Portal card bookings confirm when Stripe payment succeeds; staff can't confirm them by hand. */
 export const isAwaitingCardPayment = (b: Pick<Booking, "source" | "payAtVenue" | "status" | "walletPayment">) =>
@@ -103,6 +104,23 @@ export const slotHasStarted = (slot: Pick<Booking["slot"], "date"> & SlotTimes) 
   const today = venueToday();
   return slot.date < today || (slot.date === today && venueHourNow() >= slotStartHours(slot));
 };
+
+/** Every slot of the booking has ended, venue time: it has taken place. */
+export const bookingHasEnded = (b: Pick<Booking, "slot" | "slots">) => {
+  const slots = bookingSlots(b);
+  const today = venueToday();
+  // A booking's slots are all on one date (turf-api), so the first one's date is the booking's.
+  if (slots[0]!.date !== today) return slots[0]!.date < today;
+  return venueHourNow() >= Math.max(...slots.map(slotEndHours));
+};
+
+/**
+ * "Cancel" / "Cancel & Refund": pending or confirmed, and the booking has not taken place yet —
+ * turf-api answers 409 BOOKING_COMPLETED once the last slot has ended. Its one exception holds here
+ * too: an unverified bKash / Nagad payment can still be rejected afterwards, through the same action.
+ */
+export const isCancellable = (b: Pick<Booking, "status" | "slot" | "slots" | "walletPayment">) =>
+  isCancellableStatus(b) && (!bookingHasEnded(b) || isAwaitingWalletVerification(b));
 
 /**
  * "Mark no-show": pending, confirmed or completed, once the slot has started. Not while a card

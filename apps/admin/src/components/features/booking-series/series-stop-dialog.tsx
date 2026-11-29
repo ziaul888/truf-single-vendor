@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
-import { isCancellable } from "@/components/features/bookings/booking-status-helpers";
+import { isCancellableStatus } from "@/components/features/bookings/booking-status-helpers";
 import { keepKeyboardClosed } from "@/components/features/bookings/keep-keyboard-closed";
 import { useStopSeries } from "@/hooks/useBookingSeries";
 import { toApiFailure } from "@/lib/api-error";
@@ -55,7 +55,8 @@ function StopForm({ series, onStale, onClose }: { series: BookingSeries; onStale
     defaultValues: { fromDate: venueToday(), refund: true, reason: "" },
   });
   const fromDate = useWatch({ control: form.control, name: "fromDate" });
-  const later = series.bookings.filter((b) => b.date >= fromDate && isCancellable(b));
+  // The series list carries no slot times, so this counts by status; `fromDate` is today or later.
+  const later = series.bookings.filter((b) => b.date >= fromDate && isCancellableStatus(b));
   const paidLater = later.reduce((sum, b) => sum + b.paid, 0);
 
   function onSubmit(v: StopForm) {

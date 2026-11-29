@@ -86,7 +86,7 @@ export default function ClosuresPage() {
             {isAdmin && <p className="text-xs">Use “Close venue” for holidays like Eid.</p>}
           </div>
         ) : (
-          <Table>
+          <Table className="min-w-[900px]">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead>Dates</TableHead>

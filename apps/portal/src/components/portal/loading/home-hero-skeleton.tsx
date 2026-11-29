@@ -5,8 +5,8 @@ import { SkeletonLine } from "./skeleton-line";
 export function HomeHeroSkeleton() {
   return (
     <section className="relative flex flex-col md:h-112 md:justify-end md:overflow-hidden">
-      <SkeletonBlock className="order-last h-28 rounded-none md:absolute md:inset-0 md:h-auto" />
-      <div className="portal-safe-x relative w-full py-4 md:px-6 md:pb-10 lg:px-8">
+      <SkeletonBlock className="absolute inset-0 rounded-none" />
+      <div className="portal-safe-x relative w-full pb-4 pt-16 md:px-6 md:pb-10 md:pt-4 lg:px-8">
         <BookingCardSkeleton />
       </div>
     </section>
