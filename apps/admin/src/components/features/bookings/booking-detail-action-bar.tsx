@@ -34,11 +34,11 @@ interface BookingDetailActionBarProps {
 export function BookingDetailActionBar({ booking, actions, onAction }: BookingDetailActionBarProps) {
   if (actions.length === 0) return null;
   const label: Record<DetailAction, React.ReactNode> = {
-    confirm: <><CheckCircle2 className="h-4 w-4" />{isAwaitingWalletVerification(booking) ? "Verify" : "Confirm"}</>,
+    confirm: <><CheckCircle2 className="h-4 w-4" />{isAwaitingWalletVerification(booking) ? booking.cancelRequestedAt ? "Verify and cancel" : booking.balanceUnderReview ? "Verify balance" : "Verify" : "Confirm"}</>,
     collect: <><Banknote className="h-4 w-4" />Collect</>,
     noShow: <><UserX className="h-4 w-4" />No-show</>,
     undoNoShow: <><Undo2 className="h-4 w-4" />Undo No-show</>,
-    cancel: <><XCircle className="h-4 w-4" />{booking.paid > 0 ? "Cancel & Refund" : "Cancel"}</>,
+    cancel: <><XCircle className="h-4 w-4" />{isAwaitingWalletVerification(booking) ? "Reject payment" : booking.paid > 0 ? "Cancel & Refund" : "Cancel"}</>,
   };
   const variant = (a: DetailAction) => (a === "cancel" ? "destructive" : a === "confirm" ? "default" : "outline");
 

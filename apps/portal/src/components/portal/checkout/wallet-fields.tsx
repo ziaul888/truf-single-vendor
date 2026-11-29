@@ -8,7 +8,7 @@ import { Field, WALLET_LABEL } from "./checkout-fields";
 import type { CheckoutFormValues } from "./checkout-schema";
 
 /** What a cash booking pays by wallet now (booking money) and at the venue; amounts as "৳1,550". */
-export interface BookingMoneyAmounts { deposit: string; balance: string; percent: number }
+export interface BookingMoneyAmounts { deposit: string; balance: string; percent: number; deadlineLabel?: string }
 
 /**
  * bKash / Nagad: where to send the money, then the TrxID and the number it was sent from. With
@@ -26,12 +26,15 @@ export function WalletFields({
       {bookingMoney ? (
         <>
           <p className="text-sm font-semibold">
-            Booking money <strong>{bookingMoney.deposit}</strong> now ({bookingMoney.percent}%) · {bookingMoney.balance} at the venue
+            Booking money <strong>{bookingMoney.deposit}</strong> now ({bookingMoney.percent}%) · {bookingMoney.balance} {bookingMoney.deadlineLabel ? "due later" : "at the venue"}
           </p>
           <p className="text-sm">
             Send the booking money <strong>{bookingMoney.deposit}</strong> (not the full total) to{" "}
             <strong className="font-mono">{number}</strong> ({name}). Then enter the transaction ID from your {name} app.
-            The venue checks the payment before confirming; the rest, {bookingMoney.balance}, is paid in cash at the venue.
+            The venue checks the payment.
+            {bookingMoney.deadlineLabel
+              ? <> Submit the remaining {bookingMoney.balance} before <strong>{bookingMoney.deadlineLabel}</strong>. If you miss the deadline, the venue keeps the advance and releases the slot.</>
+              : <> The rest, {bookingMoney.balance}, is paid in cash at the venue.</>}
           </p>
         </>
       ) : (
@@ -58,7 +61,7 @@ export function WalletFields({
 }
 
 /** Copies the venue's wallet number, to paste into the bKash / Nagad app; says "Copied" for a moment. */
-function CopyNumber({ number }: { number: string }) {
+export function CopyNumber({ number }: { number: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -79,7 +82,7 @@ function CopyNumber({ number }: { number: string }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex h-10 items-center gap-2 rounded-lg border bg-background px-3 text-sm font-semibold hover:bg-muted"
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg border bg-background px-3 text-sm font-semibold hover:bg-muted"
     >
       {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
       <span aria-live="polite">{copied ? "Copied" : `Copy ${number}`}</span>

@@ -13,6 +13,7 @@ import { CheckoutTotals } from "@/components/portal/checkout/checkout-totals";
 import { GroundRules } from "@/components/portal/ground-rules";
 import type { Ground } from "@/types/api";
 import type { PublicSlot } from "@/types/slot";
+import { checkoutPageClass } from "@/components/portal/loading/checkout-skeleton";
 
 export const metadata: Metadata = { title: "Checkout" };
 
@@ -36,10 +37,10 @@ export default async function CheckoutPage({
   const unavailable = !!ground && requestedTimes.length > 0 && (slots.length !== requestedTimes.length || slots.some((s) => !s.available));
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_360px] lg:px-8">
-      <section>
-        <h1 className="text-3xl font-extrabold tracking-tight">Confirm &amp; pay</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Step 2 of 3 — almost there.</p>
+    <div className={checkoutPageClass}>
+      <section className="min-w-0">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Confirm &amp; pay</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Step 2 of 3</p>
 
         <CheckoutStepper />
 
@@ -52,12 +53,11 @@ export default async function CheckoutPage({
 
         {ground && <CompactSummary ground={ground} date={date} slots={slots} />}
 
-        {ground && date && slots.length > 0 && slots.length === requestedTimes.length ? (
+        {ground && date && slots.length > 0 && !unavailable ? (
           <CheckoutForm
             groundId={ground.id}
             date={date}
             slots={slots}
-            disabled={unavailable}
             initialMethod={CHECKOUT_METHODS.find((m) => m === method)}
           />
         ) : (

@@ -5,7 +5,7 @@ import { Banknote, CreditCard, Smartphone } from "lucide-react";
 import type { CheckoutMethod, CheckoutOptions } from "@/types/booking";
 
 const INPUT_CLASS =
-  "mt-1 w-full rounded-lg border bg-background px-3 py-2 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+  "mt-1 min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-base md:min-h-0 md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 
 export function Field({
   label, id, error, hint, className, ...input
@@ -31,12 +31,13 @@ export const WALLET_LABEL = { bkash: "bKash", nagad: "Nagad" } as const;
 
 /** Card (Stripe Checkout), cash at the venue, bKash and Nagad, each only when it's available. */
 export function PaymentChoice({
-  value, onChange, cardEnabled, cashEnabled, wallets, holdMinutes, depositPercent = null,
+  value, onChange, cardEnabled, cashEnabled, wallets, holdMinutes, depositPercent = null, balanceDeadline,
 }: {
   value: Method; onChange: (m: Method) => void; cardEnabled: boolean; cashEnabled: boolean;
   wallets: CheckoutOptions["wallets"]; holdMinutes?: number;
   /** Booking money (percent of the total) a cash booking pays by bKash / Nagad; null when off. */
   depositPercent?: number | null;
+  balanceDeadline?: string;
 }) {
   if (!cardEnabled && !cashEnabled && wallets.length === 0) {
     return (
@@ -63,10 +64,12 @@ export function PaymentChoice({
           selected={value === "cash"}
           onSelect={() => onChange("cash")}
           icon={<Banknote className="h-4 w-4" />}
-          title="Pay at venue (cash)"
+          title={balanceDeadline ? "Pay booking money now" : "Pay at venue (cash)"}
           description={depositPercent === null
             ? "Reserve now and pay in cash when you arrive. The venue confirms your booking."
-            : `Pay ${depositPercent}% booking money by bKash / Nagad now and the rest in cash at the venue. The venue verifies your payment and confirms your booking.`}
+            : balanceDeadline
+              ? `Pay ${depositPercent}% now by bKash or Nagad, then submit the balance before ${balanceDeadline}.`
+              : `Pay ${depositPercent}% booking money by bKash / Nagad now and the rest in cash at the venue. The venue verifies your payment and confirms your booking.`}
         />
       )}
       {wallets.map(({ method, number }) => (

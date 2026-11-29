@@ -13,7 +13,7 @@ import type { BookingDetail } from "@/types/booking";
 import { Banknote, ExternalLink, History, Layers, Mail, MapPin, Undo2, UserX, Users, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
-  EVENT_DOT_CLASS, EVENT_LABEL, canCollectPayment, canMarkNoShow, eventDetailLabel, isCancellable,
+  EVENT_DOT_CLASS, EVENT_LABEL, canCollectPayment, isAwaitingWalletVerification, canMarkNoShow, eventDetailLabel, isCancellable,
 } from "./booking-status-helpers";
 
 interface BookingDetailSidebarProps {
@@ -156,7 +156,7 @@ export function BookingDetailSidebar({
           )}
           {isCancellable(booking) && (
             <Button variant="destructive" className="w-full justify-start gap-2" onClick={onCancelClick}>
-              <XCircle className="h-4 w-4" />{booking.paid > 0 ? "Cancel & Refund" : "Cancel Booking"}
+              <XCircle className="h-4 w-4" />{isAwaitingWalletVerification(booking) ? "Reject payment" : booking.paid > 0 ? "Cancel & Refund" : "Cancel Booking"}
             </Button>
           )}
         </CardContent>

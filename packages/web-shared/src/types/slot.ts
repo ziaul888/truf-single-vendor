@@ -154,6 +154,7 @@ export interface SlotSettings {
   cashDepositEnabled: boolean;
   /** The booking money share of the total, 1–100. Returned even while the deposit is off. */
   cashDepositPercent: number;
+  balanceDueHours?: number;
   /** Card on the portal (also needs Stripe keys); bKash / Nagad (also need the number). Off keeps the number. Saved on Settings → Payments. */
   portalCardEnabled: boolean;
   portalBkashEnabled: boolean;

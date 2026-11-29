@@ -7,6 +7,7 @@ import { DayPicker } from "react-day-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatSlotDate } from "@/lib/slot-format";
 import { cn } from "@/lib/utils";
+import { useRestoredSearchField } from "./portal-search-form";
 
 const MONTH_BUTTON =
   "no-press grid size-11 place-items-center rounded-md hover:bg-muted active:bg-muted aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-ring";
@@ -23,11 +24,10 @@ export function PortalDatePicker({ id, label, caption, defaultValue, min, max, c
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(() =>
-    isValid(parseISO(defaultValue)) && defaultValue >= min && (!max || defaultValue <= max)
-      ? defaultValue
-      : min,
-  );
+  const [chosen, setChosen] = useState<string>();
+  const restored = useRestoredSearchField("date");
+  const candidate = chosen ?? restored ?? defaultValue;
+  const value = isValid(parseISO(candidate)) && candidate >= min && (!max || candidate <= max) ? candidate : min;
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const dateLabel = formatSlotDate(value);
 
@@ -89,7 +89,7 @@ export function PortalDatePicker({ id, label, caption, defaultValue, min, max, c
           endMonth={latest}
           disabled={latest ? [{ before: earliest }, { after: latest }] : { before: earliest }}
           onSelect={(date) => {
-            setValue(format(date, "yyyy-MM-dd"));
+            setChosen(format(date, "yyyy-MM-dd"));
             setOpen(false);
           }}
           navLayout="after"

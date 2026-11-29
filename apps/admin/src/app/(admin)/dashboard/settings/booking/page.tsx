@@ -19,7 +19,7 @@ import type { SlotSettingsInput } from "@/validations/slot-settings";
 // The same live settings as Slots → Settings. The notify switches are on the Notifications page.
 const BOOKING_FIELDS = [
   "advanceBookingDays", "cancellationCutoffHours", "autoGenerate", "holdMinutes", "serviceFee", "portalCashEnabled",
-  "multiSlotEnabled", "maxSlotsPerBooking", "cashDepositEnabled", "cashDepositPercent",
+  "multiSlotEnabled", "maxSlotsPerBooking", "cashDepositEnabled", "cashDepositPercent", "balanceDueHours",
 ] as const satisfies readonly (keyof SlotSettingsInput)[];
 
 export default function BookingSettingsPage() {

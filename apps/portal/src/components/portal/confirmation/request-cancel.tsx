@@ -4,7 +4,7 @@ import { useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { requestCancellation } from "@/lib/portal-bookings";
+import { PortalApiError, requestCancellation } from "@/lib/portal-bookings";
 import type { PublicBooking } from "@/types/booking";
 
 /**
@@ -13,9 +13,9 @@ import type { PublicBooking } from "@/types/booking";
  * or rejects the payment. Shows "Cancellation requested" after.
  */
 export function RequestCancel({
-  booking, token, onRequested,
+  booking, token, onRequested, onStale,
 }: {
-  booking: PublicBooking; token: string; onRequested: (b: PublicBooking) => void;
+  booking: PublicBooking; token: string; onRequested: (b: PublicBooking) => void; onStale: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   // No email on the booking: the answer shows here (and under My bookings) instead.
@@ -24,12 +24,15 @@ export function RequestCancel({
   const request = useMutation({
     mutationFn: () => requestCancellation(booking.id, token, slug),
     onSuccess: (updated) => { setConfirming(false); onRequested(updated); },
+    onError: (error) => {
+      if (error instanceof PortalApiError && ["CANCELLATION_WINDOW_PASSED", "BOOKING_CHANGED", "CANCEL_ALREADY_REQUESTED", "NOT_UNDER_REVIEW"].includes(error.code ?? "")) onStale();
+    },
   });
 
   if (booking.cancelRequested) {
     return (
       <p className="mt-3 rounded-lg border px-3 py-2.5 text-sm">
-        <strong>Cancellation requested.</strong> The venue will check your payment and let you know {tellBy}.
+        <strong>Cancellation requested.</strong> Your slot stays reserved while the venue checks your payment. You can see the outcome {tellBy}.
       </p>
     );
   }
@@ -73,7 +76,7 @@ function AskToCancel({ pending, tellBy, error, onYes, onNo }: {
           type="button"
           onClick={onYes}
           disabled={pending}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-destructive px-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-destructive px-3 text-sm font-semibold text-destructive-foreground hover:opacity-90 disabled:opacity-60"
         >
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
           Yes, ask to cancel

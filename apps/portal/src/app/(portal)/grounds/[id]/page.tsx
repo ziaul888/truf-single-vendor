@@ -19,6 +19,7 @@ import { GroundRules } from "@/components/portal/ground-rules";
 import { directionsUrl } from "@/lib/maps";
 import { durationLabel } from "@/lib/slot-format";
 import type { Ground } from "@/types/api";
+import { GroundDetailFrame } from "@/components/portal/ground-detail-frame";
 
 export async function generateMetadata({
   params,
@@ -51,7 +52,7 @@ export default async function GroundDetailPage({
   const location = ground.address?.trim() || venue.address.trim();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+    <>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -66,43 +67,37 @@ export default async function GroundDetailPage({
           isPartOf: { "@type": "SportsActivityLocation", name: venue.name },
         }}
       />
-      <Breadcrumb name={ground.name} single={grounds.length === 1} />
-      <Gallery images={ground.images ?? []} />
-
-      {/* Phones: header, then the picker, then the details. From lg the picker sits in its own column beside both. */}
-      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-4 sm:mt-6 sm:gap-y-6 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr] lg:gap-y-0">
-        <div className="lg:col-start-1 lg:row-start-1">
-          <Header ground={ground} location={location} />
-        </div>
-
-        <aside className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-          <SlotPicker ground={ground} initialDate={typeof date === "string" ? date : undefined} />
-        </aside>
-
-        <div className="lg:col-start-1 lg:row-start-2">
-          <About ground={ground} />
-          <GroundRules rules={ground.rules} className="mt-4 border-b pb-5 sm:mt-6 sm:pb-8" />
-          <Specs ground={ground} />
-          <GroundLocation groundAddress={ground.address} venueAddress={venue.address} />
-        </div>
-      </div>
-    </div>
+      <GroundDetailFrame
+        breadcrumb={<Breadcrumb name={ground.name} single={grounds.length === 1} />}
+        gallery={ground.images?.length ? <Gallery images={ground.images} /> : undefined}
+        heading={<Header ground={ground} location={location} />}
+        picker={<SlotPicker ground={ground} initialDate={typeof date === "string" ? date : undefined} />}
+        details={(
+          <>
+            <About ground={ground} />
+            <GroundRules rules={ground.rules} className="mt-4 border-b pb-5 sm:mt-6 sm:pb-8" />
+            <Specs ground={ground} />
+            <GroundLocation groundAddress={ground.address} venueAddress={venue.address} />
+          </>
+        )}
+      />
+    </>
   );
 }
 
 /** With a single ground, "Our grounds" would only lead back here, so it is left out. */
 function Breadcrumb({ name, single }: { name: string; single: boolean }) {
   return (
-    <nav className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
-      <Link href="/" className="hover:text-foreground">Home</Link>
-      <ChevronRight className="h-3 w-3" />
+    <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+      <Link href="/" className="inline-flex items-center hover:text-foreground max-md:min-h-11">Home</Link>
+      <ChevronRight aria-hidden className="size-3" />
       {!single && (
         <>
-          <Link href="/grounds" className="hover:text-foreground">Our grounds</Link>
-          <ChevronRight className="h-3 w-3" />
+          <Link href="/grounds" className="inline-flex items-center hover:text-foreground max-md:min-h-11">Our grounds</Link>
+          <ChevronRight aria-hidden className="size-3" />
         </>
       )}
-      <span className="font-medium text-foreground">{name}</span>
+      <span className="min-w-0 wrap-anywhere font-medium text-foreground" aria-current="page">{name}</span>
     </nav>
   );
 }
@@ -111,7 +106,7 @@ function Gallery({ images }: { images: string[] }) {
   const [hero, ...rest] = images;
   if (!hero) return null;
   return (
-    <div className="grid h-44 grid-cols-1 grid-rows-1 gap-2 overflow-hidden rounded-2xl sm:h-72 md:h-[420px] md:grid-cols-4 md:grid-rows-2">
+    <div className="grid aspect-video grid-cols-1 grid-rows-1 gap-2 overflow-hidden rounded-2xl bg-muted md:aspect-auto md:h-105 md:grid-cols-4 md:grid-rows-2">
       <div className="relative md:col-span-2 md:row-span-2">
         <FallbackImage src={hero} alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
       </div>
@@ -127,14 +122,14 @@ function Gallery({ images }: { images: string[] }) {
 function Header({ ground, location }: { ground: Ground; location: string }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <div className="mb-2 flex items-center gap-2">
           {ground.format && <FormatBadge format={ground.format} size="md" />}
           <span className="text-xs capitalize text-muted-foreground">
             {[ground.sport, ground.surface?.replace("-", " ")].filter(Boolean).join(" · ")}
           </span>
         </div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">{ground.name}</h1>
+        <h1 className="wrap-anywhere text-2xl font-extrabold tracking-tight sm:text-4xl">{ground.name}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {ground.dimensions ? `${ground.dimensions} · ` : ""}
           {ground.amenities?.length ? ground.amenities.slice(0, 3).join(" · ") : ground.address}

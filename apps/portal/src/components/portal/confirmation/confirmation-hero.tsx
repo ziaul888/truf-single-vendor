@@ -17,7 +17,7 @@ export function ConfirmationHero({ state, booking }: { state: ConfirmationState;
   const emailNote = booking.emailed === false ? myBookings : <>We&apos;ve emailed you the details.</>;
 
   // Booking money: the venue verifies the wallet payment, the balance is paid in cash at the venue.
-  const balance = wallet && hasBookingMoney(booking) ? taka(Math.max(0, booking.total - wallet.amount)) : null;
+  const balance = !booking.balance && wallet && hasBookingMoney(booking) ? taka(Math.max(0, booking.total - wallet.amount)) : null;
   const content: Record<ConfirmationState, { icon: LucideIcon; title: string; body: React.ReactNode }> = {
     confirming: {
       icon: Loader2,
@@ -48,8 +48,8 @@ export function ConfirmationHero({ state, booking }: { state: ConfirmationState;
     },
     confirmed: {
       icon: Check,
-      title: "You're booked!",
-      body: <>Booking {ref} is confirmed.{booking.payAtVenue && booking.due > 0 && <> Pay <strong>{taka(booking.due)}</strong> in cash at the venue.</>} {booking.emailed === false ? myBookings : <>A confirmation has been emailed to you.</>}</>,
+      title: booking.balance && booking.due > 0 ? "Balance payment due" : "You're booked!",
+      body: <>Booking {ref} is confirmed.{!booking.balance && booking.payAtVenue && booking.due > 0 && <> Pay <strong>{taka(booking.due)}</strong> in cash at the venue.</>} {booking.emailed === false ? myBookings : <>A confirmation has been emailed to you.</>}</>,
     },
     completed: {
       icon: Check,
@@ -65,9 +65,11 @@ export function ConfirmationHero({ state, booking }: { state: ConfirmationState;
       icon: X,
       title: "Booking cancelled",
       body:
-        portal && booking.paymentStatus === "refunded" ? (
+        booking.balance?.expired ? (
+          <>Booking {ref} was cancelled when the balance deadline passed. Your slot was released.</>
+        ) : !booking.cancellation && portal && booking.paymentStatus === "refunded" ? (
           <>Booking {ref} was cancelled. Contact the venue for the status of your refund.</>
-        ) : booking.paymentStatus === "refunded" ? (
+        ) : !booking.cancellation && booking.paymentStatus === "refunded" ? (
           <>Booking {ref} was cancelled. A full refund of {total} has been issued to your original payment method.</>
         ) : (
           <>Booking {ref} was cancelled.</>
@@ -79,14 +81,9 @@ export function ConfirmationHero({ state, booking }: { state: ConfirmationState;
   return <StatusHeading icon={icon} title={title} body={body} loading={state === "confirming"} />;
 }
 
-/** Loading / not-found variants that have no booking to show. */
-export function ConfirmationMessage({
-  kind, title, body,
-}: {
-  kind: "loading" | "error"; title: string; body?: React.ReactNode;
-}) {
-  const loading = kind === "loading";
-  return <StatusHeading icon={loading ? Loader2 : AlertCircle} title={title} body={body} loading={loading} />;
+/** An error or unavailable booking has no receipt to show. */
+export function ConfirmationMessage({ title, body }: { title: string; body?: React.ReactNode }) {
+  return <StatusHeading icon={AlertCircle} title={title} body={body} loading={false} />;
 }
 
 function StatusHeading({ icon: Icon, title, body, loading }: {

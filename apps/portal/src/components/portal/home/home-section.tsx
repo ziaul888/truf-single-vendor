@@ -8,7 +8,7 @@ export function HomeSection({
   id?: string; className?: string; children: React.ReactNode;
 }) {
   return (
-    <section id={id} className={cn("mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8", className)}>
+    <section id={id} className={cn("portal-safe-x mx-auto max-w-7xl scroll-mt-[calc(4rem+env(safe-area-inset-top))] py-6 sm:px-6 sm:py-10 lg:px-8", className)}>
       {children}
     </section>
   );
@@ -27,7 +27,7 @@ export function SectionHeading({
         {subtitle && <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{subtitle}</p>}
       </div>
       {href && linkLabel && (
-        <Link href={href} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+        <Link href={href} className="inline-flex shrink-0 items-center text-sm font-semibold text-primary hover:underline max-md:min-h-11">
           {linkLabel} →
         </Link>
       )}

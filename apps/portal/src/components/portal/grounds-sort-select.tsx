@@ -20,7 +20,7 @@ export function GroundsSortSelect({ query }: { query: GroundsQuery }) {
       aria-label="Sort grounds"
       value={query.sort}
       onChange={(e) => router.push(turfPortalPath(slug, groundsHref(query, { sort: e.target.value as GroundSort })))}
-      className="rounded-lg border bg-card px-3 py-2 text-sm"
+      className="min-h-11 max-w-full rounded-lg border bg-card px-3 py-2 text-base md:min-h-0 md:text-sm"
     >
       {OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

@@ -1,39 +1,32 @@
 import { SkeletonBlock } from "./skeleton-block";
 import { SkeletonLine } from "./skeleton-line";
 
-/** The home hero while it loads: a tall photo with the booking card at its bottom. */
+/** Availability search and its supporting media use the same order as the home screen. */
 export function HomeHeroSkeleton() {
   return (
-    <section>
-      <div className="flex h-96 sm:h-112 items-end bg-sidebar">
-        <div className="w-full px-4 pb-4 sm:px-6 sm:pb-10 lg:px-8">
-          <BookingCardSkeleton />
-        </div>
+    <section className="relative flex flex-col md:h-112 md:justify-end md:overflow-hidden">
+      <SkeletonBlock className="order-last h-28 rounded-none md:absolute md:inset-0 md:h-auto" />
+      <div className="portal-safe-x relative w-full py-4 md:px-6 md:pb-10 lg:px-8">
+        <BookingCardSkeleton />
       </div>
     </section>
   );
 }
 
-/** Title and price, then the date / sport / format search: date full-width then sport/format side by side on phones, one 12-column row from sm. */
+/** Date and action are present in both the single-ground and multi-ground search. */
 function BookingCardSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl rounded-3xl border bg-card/85 p-4 shadow-2xl sm:p-5">
+    <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-4 md:rounded-3xl md:p-5">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <div>
-          <SkeletonLine className="h-7 w-40" />
-          <SkeletonLine className="h-4 w-32" />
+        <div className="min-w-0 flex-1">
+          <SkeletonLine className="h-7 w-40 max-w-full md:h-8" />
+          <SkeletonLine className="h-4 w-32 max-w-full" />
         </div>
         <SkeletonLine className="h-7 w-20" />
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-10 sm:gap-3 md:grid-cols-12">
-        {["col-span-2 sm:col-span-4", "sm:col-span-3", "sm:col-span-3"].map((span, i) => (
-          <div key={i} className={`rounded-xl border bg-card px-3 py-2 ${span}`}>
-            <SkeletonLine className="h-[16.5px] w-12" />
-            {/* The inputs are text-base on phones, text-sm from sm */}
-            <SkeletonLine className="mt-0.5 h-6 w-full sm:h-5" />
-          </div>
-        ))}
-        <SkeletonBlock className="col-span-2 hidden h-12 md:block" />
+      <div className="grid gap-2 sm:gap-3 md:grid-cols-[1fr_8rem]">
+        <SkeletonBlock className="h-14" />
+        <SkeletonBlock className="h-12 md:h-14" />
       </div>
     </div>
   );

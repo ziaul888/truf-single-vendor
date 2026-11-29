@@ -4,15 +4,17 @@ import { useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { cancelPublicBooking } from "@/lib/portal-bookings";
+import { PAYMENT_METHOD_NAME } from "./refund-status";
+import { takaLabel } from "../checkout/checkout-totals";
+import { cancelPublicBooking, PortalApiError } from "@/lib/portal-bookings";
 import { bookingSlotCount } from "@/lib/booking-slots";
 import type { PublicBooking } from "@/types/booking";
 
 /** "Cancel booking" with an in-page confirmation step. Cancelling refunds in full and frees the slot (every slot, for a booking with several). */
 export function CancelBooking({
-  booking, token, onCancelled,
+  booking, token, onCancelled, onStale,
 }: {
-  booking: PublicBooking; token: string; onCancelled: (b: PublicBooking) => void;
+  booking: PublicBooking; token: string; onCancelled: (b: PublicBooking) => void; onStale: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const slug = useTurfPortal()?.slug;
@@ -21,6 +23,9 @@ export function CancelBooking({
     onSuccess: (updated) => {
       setConfirming(false);
       onCancelled(updated);
+    },
+    onError: (error) => {
+      if (error instanceof PortalApiError && ["CANCELLATION_WINDOW_PASSED", "BOOKING_CHANGED", "BOOKING_ALREADY_CANCELLED", "PAYMENT_UNDER_REVIEW"].includes(error.code ?? "")) onStale();
     },
   });
 
@@ -36,7 +41,10 @@ export function CancelBooking({
     );
   }
 
-  const refundNote = booking.paymentStatus === "paid" ? " You'll get a full refund to your original payment method." : "";
+  const collected = booking.cancellation?.collected;
+  const refundNote = collected?.length
+    ? ` Expected refund: ${collected.map(({ method, amount }) => `${takaLabel(amount)} via ${PAYMENT_METHOD_NAME[method]}`).join(", ")}.`
+    : booking.paid > 0 ? ` Expected refund: ${takaLabel(booking.paid)}.` : " There is no payment to refund.";
   return (
     <div role="alertdialog" aria-label="Cancel booking" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm">
       <p className="font-semibold">Cancel this booking?</p>
@@ -49,7 +57,7 @@ export function CancelBooking({
           type="button"
           onClick={() => cancel.mutate()}
           disabled={cancel.isPending}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-destructive px-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-destructive px-3 text-sm font-semibold text-destructive-foreground hover:opacity-90 disabled:opacity-60"
         >
           {cancel.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
           Yes, cancel

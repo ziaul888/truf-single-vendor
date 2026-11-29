@@ -27,7 +27,7 @@ export function ShareButton({ title, className }: { title: string; className?: s
       onClick={share}
       aria-label="Share this ground"
       title="Share"
-      className={cn("flex h-10 w-10 items-center justify-center rounded-full border hover:bg-muted", className)}
+      className={cn("flex size-11 items-center justify-center rounded-full border hover:bg-muted md:size-10", className)}
     >
       <Share2 className="h-4 w-4" />
     </button>

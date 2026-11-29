@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Suspense, useContext, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PortalLink, useTurfPortal } from "@/components/portal/turf-portal-scope";
@@ -60,6 +60,26 @@ function CustomerSignInDialog({ openedOnPage, dismiss, restoreFocus }: {
   const fromLink = useSearchParams().get(CUSTOMER_SIGN_IN_QUERY) === "1";
   const slug = useTurfPortal()?.slug;
   const open = openedOnPage || fromLink;
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const dialog = dialogRef.current;
+    if (!open || !viewport || !dialog) return;
+
+    function positionDialog() {
+      if (!viewport || !dialog || viewport.scale !== 1) return;
+      dialog.style.setProperty("--signin-viewport-top", `${viewport.offsetTop}px`);
+      dialog.style.setProperty("--signin-viewport-height", `${viewport.height}px`);
+    }
+    positionDialog();
+    viewport.addEventListener("resize", positionDialog);
+    viewport.addEventListener("scroll", positionDialog);
+    return () => {
+      viewport.removeEventListener("resize", positionDialog);
+      viewport.removeEventListener("scroll", positionDialog);
+    };
+  }, [open]);
 
   function close() {
     dismiss();
@@ -73,7 +93,8 @@ function CustomerSignInDialog({ openedOnPage, dismiss, restoreFocus }: {
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogContent
-        className="max-w-md gap-5 rounded-2xl bg-card p-5 sm:p-6"
+        ref={dialogRef}
+        className="portal-sign-in-dialog max-w-md gap-5 overscroll-contain rounded-2xl bg-card p-5 sm:p-6"
         onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}
       >
         <DialogHeader className="pr-10 max-lg:pr-10">

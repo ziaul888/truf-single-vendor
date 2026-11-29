@@ -1,10 +1,12 @@
 "use client";
 
+import { RefundStatus } from "../confirmation/refund-status";
+import { balanceDeadlineLabel } from "../confirmation/balance-payment";
 import { useState } from "react";
 import { PortalLink as Link, useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronRight, Mail } from "lucide-react";
-import { BookingRowsSkeleton, MyBookingsSkeleton } from "@/components/portal/loading/account-skeletons";
+import { BookingRowsSkeleton, MyBookingsSkeleton, accountPageClass } from "@/components/portal/loading/account-skeletons";
 import { cn } from "@/lib/utils";
 import { fromMinorUnits } from "@/lib/ground-format";
 import { bookingSlotCount, formatBookingSlots } from "@/lib/booking-slots";
@@ -35,20 +37,23 @@ export function MyBookingsView() {
   if (session.isPending) {
     return <MyBookingsSkeleton />;
   }
+  if (!session.data && session.isError) {
+    return <AccountLoadError title="Couldn’t load your bookings" onRetry={() => session.refetch()} />;
+  }
   if (!session.data) return <SignedOut />;
 
-  const who = session.data.name ?? session.data.phone;
+  const who = session.data.name ?? session.data.phone ?? session.data.verifiedEmail;
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className={accountPageClass}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">My bookings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Signed in as {who}{session.data.name ? ` · ${session.data.phone}` : ""}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">My bookings</h1>
+          <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">Signed in as {who}{session.data.name && session.data.phone ? ` · ${session.data.phone}` : ""}</p>
         </div>
         <div className="flex items-center gap-4">
-          <Link href="/account" className="text-sm font-medium text-muted-foreground hover:text-foreground">Profile</Link>
+          <Link href="/account" className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground">Profile</Link>
           <button type="button" onClick={() => signOut.mutate()} disabled={signOut.isPending}
-            className="text-sm font-medium text-muted-foreground hover:text-foreground">
+            className="min-h-11 text-sm font-medium text-muted-foreground hover:text-foreground">
             {signOut.isPending ? "Signing out…" : "Sign out"}
           </button>
         </div>
@@ -57,7 +62,7 @@ export function MyBookingsView() {
       <div role="tablist" className="mt-6 inline-flex rounded-lg border p-1">
         {(["upcoming", "past"] as const).map((s) => (
           <button key={s} role="tab" type="button" aria-selected={scope === s} onClick={() => setScope(s)}
-            className={cn("rounded-md px-4 py-1.5 text-sm font-semibold capitalize pointer-coarse:min-h-11", scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("min-h-11 rounded-md px-4 py-1.5 text-sm font-semibold capitalize md:min-h-8", scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
             {s}
           </button>
         ))}
@@ -79,7 +84,16 @@ function BookingList({ scope }: { scope: Scope }) {
   const rows = q.data?.pages.flatMap((p) => p.data) ?? [];
 
   if (q.isPending) return <BookingRowsSkeleton />;
-  if (q.isError) return <p className="mt-8 text-sm text-destructive">{q.error.message}</p>;
+  if (!q.data && q.isError) {
+    return (
+      <div className="mt-6 rounded-2xl border bg-card p-4">
+        <p role="alert" className="text-sm text-destructive">{q.error.message}</p>
+        <button type="button" disabled={q.isFetching} onClick={() => q.refetch()} className="min-h-11 text-sm font-semibold underline">
+          Try again
+        </button>
+      </div>
+    );
+  }
   if (rows.length === 0) {
     return (
       <div className="mt-8 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
@@ -115,14 +129,20 @@ function BookingRow({ booking: b }: { booking: CustomerBooking }) {
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate font-bold">{b.ground.name}</p>
           <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", status.cls)}>{status.label}</span>
-          {b.canPay && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-semibold">Payment due</span>}
-          {isUnderReview(b) && (
+          {(b.canPay || b.balance?.wallets.length) ? <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-semibold">Payment due</span> : null}
+          {b.cancelRequested && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-semibold">Cancellation requested</span>}
+          {isUnderReview(b) && !b.cancelRequested && (
             <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-semibold">Verifying payment</span>
           )}
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">
           {formatSlotDate(b.slot.date)} · {formatBookingSlots(b)}{bookingSlotCount(b) > 1 && ` (${slotCountLabel(bookingSlotCount(b))})`} · #{b.bookingNumber}
         </p>
+        {b.balance?.expired ? <p className="text-xs text-muted-foreground">Balance deadline passed</p>
+          : b.balance && b.due > 0 && b.status === "confirmed" ? (
+            <p className="text-xs text-muted-foreground">Balance due before {balanceDeadlineLabel(b.balance)}</p>
+          ) : null}
+        <RefundStatus booking={b} />
       </div>
       <div className="text-right">
         <p className="font-bold">৳{fromMinorUnits(b.total).toLocaleString()}</p>
@@ -138,7 +158,7 @@ function BookingRow({ booking: b }: { booking: CustomerBooking }) {
 /** Signed out: offer sign-in for bookings or account details. */
 export function SignedOut({ title = "Your bookings", from = "/my-bookings" }: { title?: string; from?: string }) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6 lg:px-8">
+    <div className="portal-safe-x mx-auto max-w-xl py-8 text-center sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent">
         <Mail className="h-8 w-8 text-accent-foreground" />
       </div>
@@ -155,6 +175,15 @@ export function SignedOut({ title = "Your bookings", from = "/my-bookings" }: { 
           Browse grounds
         </Link>
       </div>
+    </div>
+  );
+}
+
+export function AccountLoadError({ title, onRetry }: { title: string; onRetry: () => void }) {
+  return (
+    <div className={accountPageClass}>
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <button type="button" onClick={onRetry} className="mt-2 min-h-11 text-sm font-semibold underline">Try again</button>
     </div>
   );
 }

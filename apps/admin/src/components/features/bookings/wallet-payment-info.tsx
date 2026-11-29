@@ -40,7 +40,7 @@ export function WalletPaymentRows({ payment }: { payment: WalletPayment }) {
 }
 
 /** A short box on the review card and booking detail: what the customer sent. */
-export function WalletPaymentNotice({ payment, balance }: { payment: WalletPayment; balance?: number }) {
+export function WalletPaymentNotice({ payment, balance, balanceBeforeSlot }: { payment: WalletPayment; balance?: number; balanceBeforeSlot?: boolean }) {
   return (
     <div className="flex items-start gap-2 rounded-md bg-pink-50 px-3 py-2 text-xs text-pink-800 dark:bg-pink-950/30 dark:text-pink-200">
       <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -49,7 +49,7 @@ export function WalletPaymentNotice({ payment, balance }: { payment: WalletPayme
         <span className="font-mono font-semibold">{payment.reference ?? "—"}</span> · from {payment.payerNumber}
         {" · "}{STATUS_LABEL[payment.status]}
         {payment.status === "pending" && ". Check your app, then Verify or Reject."}
-        {balance !== undefined && ` Booking money for a cash booking: ${slotPriceLabel(balance)} is due in cash at the venue.`}
+        {balance !== undefined && ` Booking money for a cash booking: ${slotPriceLabel(balance)} ${balanceBeforeSlot ? "is due before the slot." : "is due in cash at the venue."}`}
       </span>
     </div>
   );

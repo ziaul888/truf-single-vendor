@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PortalLink as Link, useTurfPortal } from "@/components/portal/turf-portal-scope";
+import { useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ConfirmationSkeleton } from "@/components/portal/loading/confirmation-skeleton";
 import { clearPaymentReturn, getPublicBooking, paidBeforeLeaving, PortalApiError } from "@/lib/portal-bookings";
 import type { PublicBooking } from "@/types/booking";
 import { confirmationState, MAX_POLLS, paymentLanded, POLL_INTERVAL_MS } from "./confirmation-state";
@@ -12,11 +12,18 @@ import { BookingDetailsCard } from "./booking-details-card";
 import { CancelBooking } from "./cancel-booking";
 import { RequestCancel } from "./request-cancel";
 import { PayNow } from "./pay-now";
+import { BalancePayment } from "./balance-payment";
+import { RefundStatus } from "./refund-status";
+import { customerBookingsKey } from "../account/use-customer-session";
+import { formatSlotDate } from "@/lib/slot-format";
+import { ConfirmationFrame } from "./confirmation-frame";
 
 const NOT_FOUND_BODY = "Use the link in your email, or open it from My bookings.";
 
 /** Loads the booking by its signed link and shows the view for its current state. */
-export function ConfirmationView({ id, token, venueName }: { id: string; token?: string; venueName: string }) {
+export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail }: {
+  id: string; token?: string; venueName: string; venuePhone: string; venueEmail: string;
+}) {
   const slug = useTurfPortal()?.slug;
   const queryClient = useQueryClient();
   const queryKey = ["portal", "booking", slug ?? null, id, token];
@@ -31,7 +38,9 @@ export function ConfirmationView({ id, token, venueName }: { id: string; token?:
     refetchInterval: (q) =>
       q.state.data && !paymentLanded(q.state.data, paidBefore) && q.state.dataUpdateCount <= MAX_POLLS
         ? POLL_INTERVAL_MS
-        : false,
+        : q.state.data?.balance && q.state.data.balance.amount > 0 &&
+          (q.state.data.status === "pending" || q.state.data.status === "confirmed")
+          ? 15_000 : false,
     // A wrong or missing token is a 404 with a code; retrying won't help.
     retry: (count, err) => !(err instanceof PortalApiError && err.code) && count < 2,
   });
@@ -43,11 +52,21 @@ export function ConfirmationView({ id, token, venueName }: { id: string; token?:
     if (booking && paidBefore !== null && !waitingForPayment) clearPaymentReturn(id);
   }, [booking, paidBefore, waitingForPayment, id]);
 
+  const cancelAt = booking?.cancellation?.deadline?.at;
+  const balanceAt = (booking?.balance?.amount ?? 0) > 0 && booking?.status === "confirmed" ? booking?.balance?.deadline : undefined;
+  useEffect(() => {
+    const deadlines = [cancelAt, balanceAt].flatMap((value) => value ? [Date.parse(value)] : [])
+      .filter((time) => time > Date.now());
+    if (!deadlines.length) return;
+    const timer = setTimeout(() => { void refetch(); }, Math.min(Math.min(...deadlines) - Date.now() + 1000, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [cancelAt, balanceAt, dataUpdatedAt, refetch]);
+
   if (!token || (error instanceof PortalApiError && error.code === "BOOKING_NOT_FOUND")) {
-    return <Shell><ConfirmationMessage kind="error" title="We couldn't find this booking." body={NOT_FOUND_BODY} /></Shell>;
+    return <ConfirmationFrame><ConfirmationMessage title="We couldn't find this booking." body={NOT_FOUND_BODY} /></ConfirmationFrame>;
   }
   if (isPending) {
-    return <Shell><ConfirmationMessage kind="loading" title="Loading your booking…" /></Shell>;
+    return <ConfirmationSkeleton />;
   }
   if (!booking) {
     const body = (
@@ -56,37 +75,45 @@ export function ConfirmationView({ id, token, venueName }: { id: string; token?:
         <button type="button" onClick={() => refetch()} className="font-semibold text-foreground underline underline-offset-4">Try again</button>
       </>
     );
-    return <Shell><ConfirmationMessage kind="error" title="Couldn't load your booking" body={body} /></Shell>;
+    return <ConfirmationFrame><ConfirmationMessage title="Couldn't load your booking" body={body} /></ConfirmationFrame>;
   }
 
   const state = confirmationState(booking, waitingForPayment);
-  const onCancelled = (updated: PublicBooking) => queryClient.setQueryData(queryKey, updated);
+  const onUpdated = (updated: PublicBooking) => {
+    queryClient.setQueryData(queryKey, updated);
+    void queryClient.invalidateQueries({ queryKey: customerBookingsKey(slug) });
+  };
+  const refresh = () => { void refetch(); };
+  const deadline = booking.cancellation?.deadline;
+  const contact = venuePhone ? `tel:${venuePhone.replace(/[^+\d]/g, "")}` : venueEmail ? `mailto:${venueEmail}` : null;
 
   return (
-    <Shell>
+    <ConfirmationFrame>
       <ConfirmationHero state={state} booking={booking} />
       <BookingDetailsCard booking={booking} state={state} venueName={venueName}>
         {booking.canPay && state !== "confirming" && (
           <PayNow booking={booking} token={token} onNothingDue={() => refetch()} />
         )}
-        {booking.canCancel && state !== "confirming" && (
-          <CancelBooking booking={booking} token={token} onCancelled={onCancelled} />
+        <BalancePayment booking={booking} token={token} onUpdated={onUpdated} onStale={refresh} />
+        <RefundStatus booking={booking} />
+        {deadline && !booking.cancelRequested && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Online cancellation deadline {formatSlotDate(deadline.date)} · {deadline.time} venue time.
+          </p>
         )}
-        {state === "verifying" && <RequestCancel booking={booking} token={token} onRequested={onCancelled} />}
+        {booking.cancelRequested && state === "verifying" ? (
+          <RequestCancel booking={booking} token={token} onRequested={onUpdated} onStale={refresh} />
+        ) : booking.canCancel && state !== "confirming" ? (
+          <CancelBooking booking={booking} token={token} onCancelled={onUpdated} onStale={refresh} />
+        ) : booking.canRequestCancel ? (
+          <RequestCancel booking={booking} token={token} onRequested={onUpdated} onStale={refresh} />
+        ) : deadline && state !== "confirming" ? (
+          <div className="mt-3 rounded-lg border p-3 text-sm">
+            <p>Contact the venue to cancel this booking.</p>
+            {contact && <a href={contact} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Contact venue</a>}
+          </div>
+        ) : null}
       </BookingDetailsCard>
-    </Shell>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <section className="bg-background py-8 text-foreground sm:py-12">
-      <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 px-4 sm:gap-7 sm:px-6 lg:px-8">
-        {children}
-        <Link href="/grounds" data-football-kick className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          Book another slot <ArrowRight className="size-4" aria-hidden />
-        </Link>
-      </div>
-    </section>
+    </ConfirmationFrame>
   );
 }

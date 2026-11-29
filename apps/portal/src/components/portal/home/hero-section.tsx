@@ -7,17 +7,15 @@ import { cn } from "@/lib/utils";
 import { SPORT_META, SPORTS, SURFACE_LABEL } from "@/components/portal/sports";
 import { PortalDatePicker } from "@/components/portal/portal-date-picker";
 import { HeroMedia } from "./hero-media";
-import { SearchForm } from "./search-form";
+import { PortalSearchForm, PortalSearchSelect } from "@/components/portal/portal-search-form";
 import styles from "./home-motion.module.css";
 import searchStyles from "./hero-search.module.css";
 import type { Ground } from "@/types/api";
 import type { WebsiteSettings } from "@/validations/website-settings";
 
-const BOOKING_SEARCH_ID = "portal-booking-search";
-
 /**
- * The website's hero photo with a booking card floating at its bottom. With one ground,
- * the card shows that ground's details and the search asks only for a date.
+ * On phones, put availability search ahead of the venue media.
+ * Wider screens show the same form over the hero photo.
  */
 export async function HeroSection({ hero, venueName, slug, timezone }: {
   hero: WebsiteSettings["hero"]; venueName: string; slug?: string; timezone?: string;
@@ -26,8 +24,8 @@ export async function HeroSection({ hero, venueName, slug, timezone }: {
   const single = grounds.length === 1 ? grounds[0] : null;
 
   return (
-    <section>
-      <div className="relative flex h-96 sm:h-112 items-end overflow-hidden">
+    <section className="relative flex flex-col md:h-112 md:justify-end md:overflow-hidden">
+      <div className="relative order-last h-28 overflow-hidden bg-sidebar md:absolute md:inset-0 md:h-auto">
         <FallbackImage
           src={hero.imageUrl}
           alt=""
@@ -40,16 +38,9 @@ export async function HeroSection({ hero, venueName, slug, timezone }: {
         {/* Light at the top so the photo shows, darker at the bottom behind the card */}
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-sidebar/10 to-sidebar/70" />
         <OpenNow grounds={grounds} timezone={timezone} />
-
-        <div className={cn("relative w-full px-4 pb-4 sm:px-6 sm:pb-10 lg:px-8", styles.bookingCard)}>
-          <BookingCard grounds={grounds} single={single} venueName={venueName} slug={slug} timezone={timezone} />
-        </div>
       </div>
-      <div
-        data-home-search-cta
-        className="fixed inset-x-0 bottom-[calc(var(--portal-tabs-height)+1px+env(safe-area-inset-bottom))] z-30 flex h-16 items-center border-t bg-card px-4 shadow-[0_-4px_12px_rgb(0_0_0_/_0.12)] md:hidden"
-      >
-        <FindSlotsButton form={BOOKING_SEARCH_ID} className="mx-auto w-full max-w-xl" />
+      <div className={cn("portal-safe-x relative w-full py-4 md:px-6 md:pb-10 lg:px-8", styles.bookingCard)}>
+        <BookingCard grounds={grounds} single={single} venueName={venueName} slug={slug} timezone={timezone} />
       </div>
     </section>
   );
@@ -98,52 +89,51 @@ function BookingCard({ grounds, single, venueName, slug, timezone }: {
   const today = venueToday(0, timezone);
   const { title, subtitle, price, from } = cardSummary(grounds, single, venueName);
   return (
-    <SearchForm
-      id={BOOKING_SEARCH_ID}
+    <PortalSearchForm
+      restoreOnBack
       action={turfPortalPath(slug, single ? `/grounds/${single.id}` : "/grounds")}
       className={cn(
-        "mx-auto max-w-3xl rounded-3xl border border-sidebar-foreground/30 p-4 text-sidebar-foreground shadow-2xl inset-shadow-[0_1px_0_rgb(255_255_255_/_0.18)] sm:p-5",
+        "mx-auto max-w-3xl rounded-2xl border bg-card p-4 text-card-foreground md:rounded-3xl md:border-sidebar-foreground/30 md:p-5 md:text-sidebar-foreground md:shadow-2xl md:inset-shadow-[0_1px_0_rgb(255_255_255_/_0.18)]",
         searchStyles.panel,
       )}
     >
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1>
-          {subtitle && <p className="truncate text-xs text-sidebar-foreground/90">{subtitle}</p>}
+          {subtitle && <p className="truncate text-xs text-muted-foreground md:text-sidebar-foreground/90">{subtitle}</p>}
         </div>
         {price && (
           <p className="shrink-0 text-right">
-            {from && <span className="block text-[11px] text-sidebar-foreground/90">From</span>}
+            {from && <span className="block text-[11px] text-muted-foreground md:text-sidebar-foreground/90">From</span>}
             <span className="text-xl font-extrabold text-primary">{price}</span>
-            <span className="text-xs text-sidebar-foreground/90">/hr</span>
+            <span className="text-xs text-muted-foreground md:text-sidebar-foreground/90">/hr</span>
           </p>
         )}
       </div>
 
       <div className={cn(
         "grid gap-2 sm:gap-3",
-        single ? "grid-cols-1 md:grid-cols-[1fr_auto]" : "grid-cols-2 sm:grid-cols-10 md:grid-cols-12",
+        single ? "grid-cols-1 md:grid-cols-[1fr_auto]" : "grid-cols-2 md:grid-cols-12",
       )}>
         <PortalDatePicker
           label="Booking date"
           caption="Date"
-          className={cn("min-h-14 w-full rounded-xl border bg-card px-3 py-2 text-card-foreground", !single && "col-span-2 sm:col-span-4")}
+          className={cn("min-h-14 w-full rounded-xl border bg-card px-3 py-2 text-card-foreground", !single && "col-span-2 md:col-span-4")}
           min={today}
           max={addDays(today, 6)}
           defaultValue={today}
         />
         {!single && <SportAndFormat />}
-        <FindSlotsButton className={cn("hidden md:inline-flex", single ? "px-8" : "col-span-2")} />
+        <FindSlotsButton className={single ? "px-8" : "col-span-2"} />
       </div>
-    </SearchForm>
+    </PortalSearchForm>
   );
 }
 
-function FindSlotsButton({ form, className }: { form?: string; className: string }) {
+function FindSlotsButton({ className }: { className: string }) {
   return (
     <button
       type="submit"
-      form={form}
       data-football-kick
       className={cn(
         "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -158,16 +148,16 @@ function FindSlotsButton({ form, className }: { form?: string; className: string
 function SportAndFormat() {
   return (
     <>
-      <Field icon={CircleDot} label="Sport">
-        <select name="sport" className="w-full bg-transparent text-base font-medium outline-none sm:text-sm">
+      <Field id="booking-sport" icon={CircleDot} label="Sport">
+        <PortalSearchSelect id="booking-sport" name="sport" className="min-h-11 w-full min-w-0 bg-transparent text-base font-medium outline-none md:min-h-0 md:text-sm">
           <option value="">Any sport</option>
           {SPORTS.map((s) => (
             <option key={s} value={s}>{SPORT_META[s].label}</option>
           ))}
-        </select>
+        </PortalSearchSelect>
       </Field>
-      <Field icon={Grid3x3} label="Format">
-        <select name="format" className="w-full bg-transparent text-base font-medium outline-none sm:text-sm">
+      <Field id="booking-format" icon={Grid3x3} label="Format">
+        <PortalSearchSelect id="booking-format" name="format" className="min-h-11 w-full min-w-0 bg-transparent text-base font-medium outline-none md:min-h-0 md:text-sm">
           <option value="">Any size</option>
           <option value="4x4">4×4</option>
           <option value="5x5">5×5</option>
@@ -176,22 +166,22 @@ function SportAndFormat() {
           <option value="8x8">8×8</option>
           <option value="9x9">9×9</option>
           <option value="11x11">11×11</option>
-        </select>
+        </PortalSearchSelect>
       </Field>
     </>
   );
 }
 
 function Field({
-  icon: Icon, label, children,
+  id, icon: Icon, label, children,
 }: {
-  icon: typeof CircleDot; label: string; children: React.ReactNode;
+  id: string; icon: typeof CircleDot; label: string; children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border bg-card px-3 py-2 text-card-foreground sm:col-span-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+    <div className="min-w-0 rounded-xl border bg-card px-3 py-2 text-card-foreground focus-within:ring-2 focus-within:ring-ring md:col-span-3">
+      <label htmlFor={id} className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
       <div className="mt-0.5 flex items-center gap-2">
-        <Icon className="h-4 w-4 shrink-0 text-primary" />
+        <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
         {children}
       </div>
     </div>

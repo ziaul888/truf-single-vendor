@@ -52,6 +52,7 @@ function CancelForm({ booking, mode, onClose }: { booking: Booking; mode: "cance
   const hasPaid = booking.paid > 0;
   // An unverified bKash / Nagad payment: the review queue's "Reject" (cancel only while it's still unverified).
   const reject = isAwaitingWalletVerification(booking);
+  const retryBalance = reject && booking.balanceUnderReview && !booking.cancelRequestedAt;
   const verb = reject ? "Reject" : mode === "decline" ? "Decline" : "Cancel";
   const pastVerb = { Reject: "rejected", Decline: "declined", Cancel: "cancelled" }[verb];
   // No email on the booking: nobody to notify, so the toggle is hidden and off.
@@ -66,11 +67,16 @@ function CancelForm({ booking, mode, onClose }: { booking: Booking; mode: "cance
   function onSubmit(values: CancelForm) {
     cancel.mutate(
       {
-        id: booking.id, refund: hasPaid && values.refund, reason: values.reason || undefined, notifyCustomer: values.notifyCustomer,
+        id: booking.id, refund: !retryBalance && hasPaid && values.refund, reason: values.reason || undefined, notifyCustomer: values.notifyCustomer,
         ...(reject && { rejectWalletPayment: true }),
       },
       {
         onSuccess: () => {
+          if (retryBalance) {
+            toast.success("Balance payment rejected.");
+            onClose();
+            return;
+          }
           const refunded = hasPaid && values.refund ? " with refund" : "";
           toast.success(`Booking ${booking.bookingNumber} ${pastVerb}${refunded}`);
           onClose();
@@ -84,11 +90,11 @@ function CancelForm({ booking, mode, onClose }: { booking: Booking; mode: "cance
     <form onSubmit={handleSubmit(onSubmit)}>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <XCircle className="h-5 w-5 text-destructive" />{verb} Booking
+          <XCircle className="h-5 w-5 text-destructive" />{retryBalance ? "Reject balance payment" : `${verb} Booking`}
         </DialogTitle>
         <DialogDescription>
           {verb} booking <span className="font-mono font-medium">{booking.bookingNumber}</span> for{" "}
-          <span className="font-medium">{booking.contact.name}</span>? {bookingSlotCount(booking) > 1 ? `All ${bookingSlotCount(booking)} slots become` : "The slot becomes"} available again.
+          <span className="font-medium">{booking.contact.name}</span>? {retryBalance ? "The customer can retry before the deadline." : `${bookingSlotCount(booking) > 1 ? `All ${bookingSlotCount(booking)} slots become` : "The slot becomes"} available again.`}
           {booking.walletPayment?.status === "pending" && " The customer's unverified bKash / Nagad payment is marked rejected."}
         </DialogDescription>
       </DialogHeader>
@@ -112,16 +118,16 @@ function CancelForm({ booking, mode, onClose }: { booking: Booking; mode: "cance
 
         <Separator />
 
-        <CheckRow control={control} name="refund" disabled={!hasPaid} title="Issue full refund"
+        {!retryBalance && <CheckRow control={control} name="refund" disabled={!hasPaid} title="Issue full refund"
           hint={hasPaid
             ? `Refund ${slotPriceLabel(booking.paid)}. Card payments go back through Stripe; cash, bank transfers, bKash and Nagad are marked refunded, so pay them back by hand.`
-            : "No payment on record"} />
-        {hasEmail ? (
+            : "No payment on record"} />}
+        {!retryBalance && (hasEmail ? (
           <CheckRow control={control} name="notifyCustomer" title="Notify customer via email"
             hint="Send a cancellation email with the reason" />
         ) : (
           <p className="rounded-md border p-3 text-xs text-muted-foreground">No email on this booking, so the customer won&apos;t be emailed.</p>
-        )}
+        ))}
       </div>
 
       <DialogFooter>
@@ -129,7 +135,7 @@ function CancelForm({ booking, mode, onClose }: { booking: Booking; mode: "cance
           {mode === "decline" ? "Keep Pending" : "Keep Booking"}
         </Button>
         <Button type="submit" variant="destructive" disabled={cancel.isPending}>
-          {cancel.isPending ? `${{ Reject: "Rejecting", Decline: "Declining", Cancel: "Cancelling" }[verb]}…` : `${verb} Booking`}
+          {cancel.isPending ? `${{ Reject: "Rejecting", Decline: "Declining", Cancel: "Cancelling" }[verb]}…` : retryBalance ? "Reject payment" : `${verb} Booking`}
         </Button>
       </DialogFooter>
     </form>

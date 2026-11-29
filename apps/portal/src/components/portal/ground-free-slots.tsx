@@ -24,7 +24,7 @@ export function GroundFreeSlots({ groundId, date, slots }: { groundId: string; d
             <Link
               href={checkoutHref(groundId, date, s)}
               data-football-kick
-              className="flex flex-col items-center rounded-lg border px-3 py-1.5 text-center transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              className="flex min-h-11 min-w-11 flex-col items-center justify-center rounded-lg border px-3 py-1.5 text-center transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
             >
               <span className="text-sm font-semibold tabular-nums">
                 {slotStartTime(s)}{s.isPeak && <span className="text-accent"> ★</span>}

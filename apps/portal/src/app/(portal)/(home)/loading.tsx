@@ -5,7 +5,7 @@ import { HomeSectionsSkeleton } from "@/components/portal/loading/home-sections-
 // group so no other portal route can fall back to it.
 export default function HomeLoading() {
   return (
-    <div className="page-loading" aria-busy="true" aria-label="Loading">
+    <div className="page-loading" role="status" aria-label="Loading the booking site">
       <HomeHeroSkeleton />
       <HomeSectionsSkeleton />
     </div>

@@ -47,10 +47,11 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
   const grounds = sorted.sort((a, b) => Number(hasFree(b.id)) - Number(hasFree(a.id)));
 
   return (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-[260px_1fr] lg:px-8">
+    <div className="portal-safe-x mx-auto grid max-w-7xl grid-cols-1 gap-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-8">
       {/* Phones get the filter icon inside the date bar; from md the panel sits in its own column. */}
       <GroundsFilterSidebar query={query} layout="panel" />
-      <div>
+      <div className="min-w-0">
+        <h1 className="mb-3 text-2xl font-extrabold tracking-tight md:sr-only">Grounds</h1>
         <GroundsDateBar query={query} slug={slug} today={today} filters={<GroundsFilterSidebar query={query} layout="menu" />} />
         <div className="mt-4">
           <ResultsHeader count={grounds.length} query={query} venueName={venue.name} />
@@ -66,10 +67,10 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
           {grounds.map((g) => (
             <article
               key={g.id}
-              className="group bg-card overflow-hidden rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              className="group overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/40"
             >
               <div className="flex">
-                <div className="relative w-28 shrink-0 sm:w-32">
+                <div className="relative w-20 shrink-0 sm:w-32">
                   {g.images?.[0] ? (
                     <FallbackImage
                       src={g.images[0]}
@@ -85,8 +86,8 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
                     <FormatBadge format={g.format} className="absolute top-2 left-2 text-[10px]" />
                   )}
                 </div>
-                <div className="flex flex-1 flex-col p-3 sm:p-4">
-                  <h3 className="font-bold">{g.name}</h3>
+                <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+                  <h2 className="wrap-anywhere font-bold">{g.name}</h2>
                   <p className="text-muted-foreground mt-0.5 text-xs capitalize">
                     {[g.sport, g.surface?.replace("-", " ")].filter(Boolean).join(" · ")}
                   </p>
@@ -95,7 +96,7 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
                       ? g.amenities.slice(0, 2).join(" · ")
                       : `Open ${String(g.openHour).padStart(2, "0")}:00–${String(g.closeHour).padStart(2, "0")}:00`}
                   </p>
-                  <div className="mt-auto flex items-center justify-between pt-3">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                     <p className="font-bold">
                       ৳{g.hourlyRate.toLocaleString()}
                       <span className="text-muted-foreground text-xs font-normal">/hr</span>
@@ -103,7 +104,7 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
                     <Link
                       href={`/grounds/${g.id}${query.date ? `?date=${date}` : ""}`}
                       data-football-kick
-                      className="bg-primary text-primary-foreground inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold hover:opacity-90 pointer-coarse:min-h-11"
+                      className="inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 md:min-h-8"
                     >
                       View ground
                     </Link>
@@ -123,7 +124,7 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
 
 function ResultsHeader({ count, query, venueName }: { count: number; query: GroundsQuery; venueName: string }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-muted-foreground text-sm">
         Showing{" "}
         <strong className="text-foreground">

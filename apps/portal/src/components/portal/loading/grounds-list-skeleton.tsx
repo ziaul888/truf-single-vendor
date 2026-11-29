@@ -3,24 +3,25 @@ import { SkeletonLine } from "./skeleton-line";
 
 /**
  * The grounds list while it loads: filters (an icon button below md, the full panel from md,
- * a 260px column from lg), the date bar, the results header and the two-column cards.
+ * a 260px column from lg), the date bar, the results header and the ground cards.
  */
 export function GroundsListSkeleton() {
   return (
     <div
-      className="page-loading mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-[260px_1fr] lg:px-8"
-      aria-busy="true"
+      className="page-loading portal-safe-x mx-auto grid max-w-7xl grid-cols-1 gap-4 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-8"
+      role="status"
       aria-label="Loading grounds"
     >
       <FiltersSkeleton />
-      <div>
+      <div className="min-w-0">
+        <SkeletonLine className="mb-3 h-8 w-28 md:hidden" />
         <DateBarSkeleton />
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <SkeletonLine className="w-56 max-w-[60%]" />
-          <SkeletonBlock className="h-9.5 w-44 rounded-lg" />
+          <SkeletonBlock className="h-11 w-44 rounded-lg md:h-9.5" />
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {Array.from({ length: 6 }).map((_, i) => <GroundRowSkeleton key={i} />)}
+        <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-5">
+          {Array.from({ length: 3 }, (_, i) => <GroundRowSkeleton key={i} />)}
         </div>
       </div>
     </div>
@@ -62,17 +63,15 @@ function FilterGroupSkeleton({ rows }: { rows: number }) {
 /** "See free slots for a day": icon, label, date input and button in a bordered bar. */
 function DateBarSkeleton() {
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap">
       <div className="flex items-center gap-2">
-        <SkeletonBlock className="h-4 w-4 rounded" />
-        <SkeletonLine className="w-40" />
+        <SkeletonLine className="w-32 max-w-full" />
       </div>
       {/* The filter icon: phones only */}
-      <SkeletonBlock className="h-10 w-10 rounded-md sm:order-last sm:ml-auto md:hidden" />
+      <SkeletonBlock className="size-11 rounded-md sm:order-last sm:ml-auto md:hidden" />
       <div className="col-span-2 flex items-center gap-2 sm:contents">
-        {/* Touch screens get 44px targets; the input is text-base on phones */}
-        <SkeletonBlock className="h-8.5 min-w-0 flex-1 rounded-md pointer-coarse:h-11 sm:h-7.5 sm:w-36 sm:flex-none" />
-        <SkeletonBlock className="h-7 w-24 rounded-md pointer-coarse:h-11" />
+        <SkeletonBlock className="h-11 min-w-0 flex-1 rounded-md sm:w-36 sm:flex-none" />
+        <SkeletonBlock className="h-11 w-24 rounded-md md:h-8" />
       </div>
     </div>
   );
@@ -81,15 +80,23 @@ function DateBarSkeleton() {
 /** Mirrors a list card: 128px image on the left; name, details, price and "View ground" on the right. */
 function GroundRowSkeleton() {
   return (
-    <div className="flex overflow-hidden rounded-xl border bg-card">
-      <SkeletonBlock className="w-32 shrink-0 rounded-none" />
-      <div className="flex flex-1 flex-col p-4">
-        <SkeletonLine className="h-6 w-36" />
-        <SkeletonLine className="mt-0.5 h-4 w-28" />
-        <SkeletonLine className="mt-1 h-[16.5px] w-32" />
-        <div className="mt-auto flex items-center justify-between pt-3">
-          <SkeletonLine className="h-6 w-20" />
-          <SkeletonBlock className="h-7 w-24 rounded-md pointer-coarse:h-11" />
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="flex">
+        <SkeletonBlock className="w-20 shrink-0 rounded-none sm:w-32" />
+        <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+          <SkeletonLine className="h-6 w-36 max-w-full" />
+          <SkeletonLine className="mt-0.5 h-4 w-28 max-w-full" />
+          <SkeletonLine className="mt-1 h-4 w-32 max-w-full" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+            <SkeletonLine className="h-6 w-16" />
+            <SkeletonBlock className="h-11 w-24 rounded-md md:h-8" />
+          </div>
+        </div>
+      </div>
+      <div className="border-t p-3 sm:p-4">
+        <SkeletonLine className="mb-2 h-4 w-32" />
+        <div className="flex flex-wrap gap-2">
+          {[0, 1, 2].map((slot) => <SkeletonBlock key={slot} className="h-11 w-14 rounded-lg" />)}
         </div>
       </div>
     </div>

@@ -97,7 +97,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
         }
         details={
           <div className="flex flex-wrap items-center gap-2">
-            {booking.payAtVenue && <PayAtVenueBadge />}
+            {booking.payAtVenue && !booking.balanceDueAt && <PayAtVenueBadge />}
             {booking.cancelRequestedAt && booking.status === "pending" && <CancelRequestedBadge />}
             <Badge variant={bookingStatusVariant(booking.status)}>{BOOKING_STATUS_LABEL[booking.status]}</Badge>
           </div>
@@ -105,7 +105,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
       >
         {canConfirm && (
           <Button className="hidden bg-green-600 text-white hover:bg-green-700 lg:inline-flex" onClick={() => setDialog("confirm")}>
-            <CheckCircle2 /> {isAwaitingWalletVerification(booking) ? "Verify" : "Confirm"}
+            <CheckCircle2 /> {isAwaitingWalletVerification(booking) ? booking.cancelRequestedAt ? "Verify and cancel" : booking.balanceUnderReview ? "Verify balance" : "Verify" : "Confirm"}
           </Button>
         )}
       </DashboardPageHeader>

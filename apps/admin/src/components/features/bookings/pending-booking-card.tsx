@@ -42,8 +42,8 @@ export function PendingBookingCard({
                 </a>
               </div>
               <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-                {booking.payAtVenue && <PayAtVenueBadge />}
-                {booking.walletPayment && <WalletBadge payment={booking.walletPayment} bookingMoney={hasBookingMoney(booking)} />}
+                {booking.payAtVenue && !booking.balanceDueAt && <PayAtVenueBadge />}
+                {booking.walletPayment && <WalletBadge payment={booking.walletPayment} bookingMoney={hasBookingMoney(booking) && !booking.balanceUnderReview} />}
                 {booking.cancelRequestedAt && booking.status === "pending" && <CancelRequestedBadge />}
                 <Badge variant={paymentStatusVariant(booking.paymentStatus)} className="text-xs">
                   {PAYMENT_STATUS_LABEL[booking.paymentStatus]}
@@ -76,7 +76,7 @@ export function PendingBookingCard({
             )}
 
             {booking.walletPayment && (
-              <WalletPaymentNotice payment={booking.walletPayment} balance={hasBookingMoney(booking) ? bookingMoneyBalance(booking, booking.walletPayment) : undefined} />
+              <WalletPaymentNotice payment={booking.walletPayment} balance={!booking.balanceUnderReview && hasBookingMoney(booking) ? bookingMoneyBalance(booking, booking.walletPayment) : undefined} balanceBeforeSlot={Boolean(booking.balanceDueAt)} />
             )}
 
             {awaitingCard && (
@@ -94,7 +94,7 @@ export function PendingBookingCard({
           <div className="flex gap-2 sm:flex-col sm:items-stretch">
             {!awaitingCard && (
               <Button size="sm" className="flex-1 bg-green-600 text-white hover:bg-green-700 sm:flex-none" onClick={() => onConfirm(booking)}>
-                <CheckCircle2 className="mr-1.5 h-4 w-4" />{verify ? "Verify" : "Confirm"}
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />{verify ? booking.cancelRequestedAt ? "Verify and cancel" : booking.balanceUnderReview ? "Verify balance" : "Verify" : "Confirm"}
               </Button>
             )}
             <Button size="sm" variant="outline" className="flex-1 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive sm:flex-none" onClick={() => onDecline(booking)}>

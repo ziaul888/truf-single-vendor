@@ -43,10 +43,11 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <TurfPortalScope slug={slug} timezone={slug ? venue.locale.timezone : undefined} homePath={homePath}>
       <FootballClickFeedback className={cn(
-        "flex min-h-screen flex-col bg-background text-foreground [--portal-tabs-height:3.5rem]",
-        "max-md:has-[[data-home-search-cta]]:not-has-[[data-mobile-cta]]:pb-16",
-        "max-lg:has-[[data-mobile-cta]]:pb-[calc(5rem+env(safe-area-inset-bottom))]",
-        "has-[[data-mobile-cta]]:[&_[data-portal-tabs]]:hidden has-[[data-mobile-cta]]:[&_[data-home-search-cta]]:hidden",
+        "portal-shell flex min-h-dvh flex-col bg-background text-foreground",
+        "[--portal-tabs-height:3.5rem] [--portal-action-height:4.5rem]",
+        "max-md:pb-[calc(var(--portal-tabs-height)+1px+env(safe-area-inset-bottom))]",
+        "max-lg:has-[[data-mobile-cta]]:pb-[calc(var(--portal-action-height)+1px+env(safe-area-inset-bottom))]",
+        "has-[[data-mobile-cta]]:[&_[data-portal-tabs]]:hidden",
       )}>
         <CustomerSignInProvider>
           <PortalHeader venue={venue} bookHref={bookHref} />
@@ -62,13 +63,13 @@ export default async function PortalLayout({ children }: { children: React.React
 function PortalHeader({ venue, bookHref }: { venue: PublicVenue; bookHref: string }) {
   return (
     // The top padding clears the status bar when the app runs full-screen.
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-sidebar pt-[env(safe-area-inset-top)] text-sidebar-foreground">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex min-w-0 items-center gap-2">
+    <header className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] text-sidebar-foreground">
+      <div className="portal-safe-x mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 md:h-16 md:px-6 lg:px-8">
+        <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
           <VenueMark logoUrl={venue.logoUrl} name={venue.name} />
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-base font-extrabold tracking-tight">{venue.name}</span>
-            {venue.tagline && <span className="hidden text-[10px] opacity-60 sm:block">{venue.tagline}</span>}
+            {venue.tagline && <span className="hidden text-[10px] opacity-60 md:block">{venue.tagline}</span>}
           </span>
         </Link>
 
@@ -83,7 +84,7 @@ function PortalHeader({ venue, bookHref }: { venue: PublicVenue; bookHref: strin
           {venue.phone && (
             <a
               href={`tel:${venue.phone.replace(/\s/g, "")}`}
-              className="mr-2 hidden items-center gap-1 text-xs opacity-80 hover:text-accent sm:inline-flex"
+              className="mr-2 hidden items-center gap-1 text-xs opacity-80 hover:text-accent xl:inline-flex"
             >
               <Phone className="h-3.5 w-3.5" /> {venue.phone}
             </a>
@@ -120,8 +121,8 @@ function PortalFooter({
   const socialLinks = SOCIAL_LINKS.filter(({ key }) => social[key]);
   return (
     <footer className="border-t border-white/10 bg-sidebar text-sidebar-foreground">
-      <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-10 text-xs sm:flex-row sm:items-center sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2">
+      <div className="portal-safe-x mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 py-5 text-xs md:flex-row md:items-center md:gap-4 md:px-6 md:py-10 lg:px-8">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <VenueMark logoUrl={venue.logoUrl} name={venue.name} size="sm" />
           <span className="text-base font-extrabold">{venue.name}</span>
           {venue.tagline && (
@@ -134,7 +135,7 @@ function PortalFooter({
         {socialLinks.length > 0 && (
           <div className="flex items-center gap-3">
             {socialLinks.map(({ key, label, Icon }) => (
-              <a key={key} href={social[key]} target="_blank" rel="noopener noreferrer" aria-label={label} className="opacity-70 hover:text-accent hover:opacity-100">
+              <a key={key} href={social[key]} target="_blank" rel="noopener noreferrer" aria-label={label} className="grid min-h-11 min-w-11 place-items-center opacity-70 hover:text-accent hover:opacity-100">
                 <Icon className="h-4 w-4" />
               </a>
             ))}

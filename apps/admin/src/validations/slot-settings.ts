@@ -23,6 +23,7 @@ export const SlotSettingsSchema = z.object({
   maxSlotsPerBooking: wholeNumber(2, 4),
   cashDepositEnabled: z.boolean(),
   cashDepositPercent: wholeNumber(1, 100),
+  balanceDueHours: wholeNumber(0, 168),
 });
 export type SlotSettingsForm = z.infer<typeof SlotSettingsSchema>;
 
@@ -40,7 +41,7 @@ export const toSlotSettingsForm = ({ updatedAt: _a, updatedBy: _b, ...s }: SlotS
   // An older API doesn't return the multi-slot or booking money fields yet: treat them as off (limit 4, 30%).
   ({
     ...s, serviceFee: fromMinorUnits(s.serviceFee), multiSlotEnabled: s.multiSlotEnabled ?? false, maxSlotsPerBooking: s.maxSlotsPerBooking ?? 4,
-    cashDepositEnabled: s.cashDepositEnabled ?? false, cashDepositPercent: s.cashDepositPercent ?? 30,
+    cashDepositEnabled: s.cashDepositEnabled ?? false, cashDepositPercent: s.cashDepositPercent ?? 30, balanceDueHours: s.balanceDueHours ?? 0,
   });
 
 export const fromSlotSettingsForm = (f: SlotSettingsForm): SlotSettingsInput => ({ ...f, serviceFee: toMinorUnits(f.serviceFee) });

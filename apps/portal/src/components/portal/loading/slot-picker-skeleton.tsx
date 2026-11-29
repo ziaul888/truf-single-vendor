@@ -1,6 +1,16 @@
 import { SkeletonBlock } from "./skeleton-block";
 import { SkeletonLine } from "./skeleton-line";
 
+export const slotTimesGridClass = "grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4";
+
+export function SlotTimesSkeleton() {
+  return (
+    <div className={slotTimesGridClass} aria-hidden>
+      {Array.from({ length: 4 }, (_, i) => <SkeletonBlock key={i} className="h-16" />)}
+    </div>
+  );
+}
+
 /** Match the price header, date buttons, and loading times in SlotPicker. */
 export function SlotPickerSkeleton() {
   return (
@@ -20,9 +30,7 @@ export function SlotPickerSkeleton() {
 
         <div>
           <SkeletonLine className="mb-2.5 h-4 w-24" />
-          <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <SkeletonBlock key={i} className="h-16" />)}
-          </div>
+          <SlotTimesSkeleton />
         </div>
       </div>
     </div>

@@ -77,6 +77,9 @@ export interface Booking {
   refund?: BookingRefund | null;
   /** The customer asked to cancel while their bKash / Nagad payment was under review. */
   cancelRequestedAt: string | null;
+  balanceDueAt?: string | null;
+  canKeepWithBalance?: boolean;
+  balanceUnderReview?: boolean;
   ground: { id: string; name: string; sport: Sport };
   /** Read the time through lib/slot-format: it can start or end on a half hour. */
   slot: { id: string; date: string; startHour: number; endHour: number } & SlotMinutes;
@@ -184,6 +187,8 @@ export interface CheckoutOptions {
   maxSlotsPerBooking?: number;
   /** Booking money: the percent of the total a cash booking pays by bKash / Nagad now (the rest at the venue). Null when off; missing from older APIs. */
   cashDepositPercent?: number | null;
+  balanceDueHours?: number;
+  balanceCheckoutMinimum?: { date: string; time: string } | null;
 }
 
 export const CHECKOUT_METHODS = ["card", "cash", ...WALLET_METHODS] as const;
@@ -196,6 +201,11 @@ export interface CheckoutResult {
   checkoutUrl: string | null;
   confirmationUrl: string;
 }
+
+export type CustomerPaymentLine = { method: PaymentMethod; amount: number };
+export type CustomerRefundLine = CustomerPaymentLine & {
+  status: "pending" | "sent" | "issued" | "recorded";
+};
 
 export interface PublicBooking {
   id: string;
@@ -218,6 +228,19 @@ export interface PublicBooking {
   createdAt: string;
   cancelledAt: string | null;
   canCancel: boolean;
+  cancellation?: {
+    deadline: { date: string; time: string; timeZone: string; at: string } | null;
+    collected: CustomerPaymentLine[];
+    refunds: CustomerRefundLine[];
+  };
+  balance?: {
+    deadline: string;
+    timeZone: string;
+    amount: number;
+    expired: boolean;
+    underReview: boolean;
+    wallets: { method: WalletMethod; number: string }[];
+  } | null;
   /** Something is due and can be paid online ("Pay ৳{due} now"). */
   canPay: boolean;
   /** The customer asked the venue to cancel while their bKash / Nagad payment is under review. */

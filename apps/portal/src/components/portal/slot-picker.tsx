@@ -13,7 +13,8 @@ import { formatPeakRanges } from "@/lib/ground-format";
 import {
   addDays, formatSlotsParam, slotClockLabel, slotCountLabel, slotStartTime, venueToday,
 } from "@/lib/slot-format";
-import { SkeletonBlock } from "@/components/portal/loading/skeleton-block";
+import { SlotTimesSkeleton, slotTimesGridClass } from "@/components/portal/loading/slot-picker-skeleton";
+import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
 import { takaLabel } from "@/components/portal/checkout/checkout-totals";
 import { useCheckoutOptions } from "@/hooks/useCheckoutOptions";
 import { bookingSlotLimit } from "@/lib/booking-limits";
@@ -68,7 +69,7 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
   /** The picked slots' starts, "16:30" (90-minute slots start on half hours): one date, up to the limit. */
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
 
-  const { data: allSlots, isLoading, isError, isFetching, refetch } = usePublicSlots(ground.id, dates[0].iso, dates[dates.length - 1].iso, portal?.slug);
+  const { data: allSlots, isLoading, isLoadingError: isError, isFetching, refetch } = usePublicSlots(ground.id, dates[0].iso, dates[dates.length - 1].iso, portal?.slug);
   const daySlots = (allSlots ?? []).filter((s) => s.date === activeDate);
   const hasAvailability = daySlots.some((slot) => slot.available);
   const nextAvailableDate = hasAvailability ? undefined : dates.find(({ iso }) =>
@@ -154,9 +155,9 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
             )}
           </div>
           {isLoading ? (
-            <div role="status" className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4">
+            <div role="status">
               <span className="sr-only">Loading booking times</span>
-              {Array.from({ length: 4 }).map((_, i) => <SkeletonBlock key={i} className="h-16" />)}
+              <SlotTimesSkeleton />
             </div>
           ) : isError ? (
             <div className="rounded-xl border bg-muted/30 px-4 py-3 text-sm">
@@ -202,7 +203,7 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
       </div>
 
       {!isError && hasAvailability && (
-        <div className="space-y-3 rounded-b-2xl border-t bg-muted/25 px-4 py-4 @sm:px-5">
+        <div className="hidden space-y-3 rounded-b-2xl border-t bg-muted/25 px-4 py-4 @sm:px-5 lg:block">
           {selected.length > 0 && (
             <div className="space-y-1.5 text-sm">
               {selected.map((slot) => <Row key={slotStartTime(slot)} label={slotClockLabel(slot)} value={takaLabel(slot.price)} />)}
@@ -224,7 +225,6 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
             onClick={handleContinue}
             className={cn(
               "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground",
-              selected.length > 0 && "max-lg:hidden",
               FOCUS_RING,
             )}
           >
@@ -280,7 +280,7 @@ function HourGrid({
   slots: PublicSlot[]; selected: string[]; atLimit: boolean; onPick: (time: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4">
+    <div className={slotTimesGridClass}>
       {slots.map((slot) => {
         const { available, isPeak } = slot;
         const time = slotStartTime(slot);
@@ -328,26 +328,21 @@ function MobileContinueBar({
   count: number; amount: number; isTotal: boolean; onContinue: () => void; disabled: boolean;
 }) {
   return (
-    <div
-      data-mobile-cta
-      className="fixed inset-x-0 bottom-0 z-30 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.15)] lg:hidden"
-    >
-      <div className="mx-auto flex max-w-xl items-center gap-3">
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-xs text-muted-foreground">{slotCountLabel(count)} · {isTotal ? "total" : "subtotal"}</p>
-          <p className="text-lg font-bold">{takaLabel(amount)}</p>
-        </div>
-        <button
-          type="button"
-          data-football-kick
-          onClick={onContinue}
-          disabled={disabled}
-          className={cn("inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50", FOCUS_RING)}
-        >
-          Continue <ArrowRight className="size-4" aria-hidden />
-        </button>
+    <PortalBottomAction mobileOnly>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-xs text-muted-foreground">{slotCountLabel(count)} · {isTotal ? "total" : "subtotal"}</p>
+        <p className="text-lg font-bold">{takaLabel(amount)}</p>
       </div>
-    </div>
+      <button
+        type="button"
+        data-football-kick
+        onClick={onContinue}
+        disabled={disabled}
+        className={cn("inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50", FOCUS_RING)}
+      >
+        Continue <ArrowRight className="size-4" aria-hidden />
+      </button>
+    </PortalBottomAction>
   );
 }
 

@@ -15,5 +15,5 @@ export default async function ConfirmationPage({
   const [{ id }, { token }, slug] = await Promise.all([params, searchParams, getTurfPortalSlug()]);
   const venue = await getPublicVenue(slug);
 
-  return <ConfirmationView id={id} token={token} venueName={venue.name} />;
+  return <ConfirmationView id={id} token={token} venueName={venue.name} venuePhone={venue.phone} venueEmail={venue.email} />;
 }

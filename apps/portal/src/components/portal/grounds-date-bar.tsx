@@ -1,6 +1,7 @@
 import { PortalLink as Link } from "@/components/portal/turf-portal-scope";
 import { turfPortalPath } from "@/lib/turf-portal-path";
 import { PortalDatePicker } from "./portal-date-picker";
+import { PortalSearchForm } from "./portal-search-form";
 import { groundsHref, type GroundsQuery } from "./grounds-query";
 
 /**
@@ -10,7 +11,7 @@ export function GroundsDateBar({ query, filters, slug, today }: { query: Grounds
   const date = query.date ?? today;
   return (
     // Phones: label and filter icon on the first row, date and button on the second. From sm: one wrapping row.
-    <form action={turfPortalPath(slug, "/grounds")} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap">
+    <PortalSearchForm action={turfPortalPath(slug, "/grounds")} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap">
       <label htmlFor="grounds-date" className="cursor-pointer text-sm font-medium">
         {date === today ? "Today’s slots" : "Slots by date"}
       </label>
@@ -28,7 +29,7 @@ export function GroundsDateBar({ query, filters, slug, today }: { query: Grounds
           query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null,
         )}
         {query.sort !== "recommended" && <input type="hidden" name="sort" value={query.sort} />}
-        <button type="submit" className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold pointer-coarse:min-h-11 text-primary-foreground hover:opacity-90">
+        <button type="submit" className="min-h-11 shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 md:min-h-8">
           Show slots
         </button>
       </div>
@@ -37,6 +38,6 @@ export function GroundsDateBar({ query, filters, slug, today }: { query: Grounds
           Back to today
         </Link>
       )}
-    </form>
+    </PortalSearchForm>
   );
 }

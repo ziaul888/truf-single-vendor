@@ -48,6 +48,7 @@ export const startCheckout = (body: {
   payerNumber?: string;
   /** Cash with booking money only: the wallet the booking money was sent through. Never sent for other methods. */
   depositMethod?: WalletMethod;
+  balanceDueHours?: number;
 }, slug?: string) => {
   const { slots, ...details } = body;
   return call<CheckoutResult>("/checkout", {
@@ -59,6 +60,12 @@ const withToken = (path: string, token: string) => `${path}?token=${encodeURICom
 
 export const getPublicBooking = (id: string, token: string, slug?: string) =>
   call<PublicBooking>(withToken(`/bookings/${id}`, token), undefined, slug);
+
+export const submitBookingBalance = (
+  id: string, token: string, body: { method: WalletMethod; reference: string; payerNumber: string }, slug?: string
+) => call<PublicBooking>(withToken(`/bookings/${id}/balance`, token), {
+  method: "POST", body: JSON.stringify(body),
+}, slug);
 
 export const cancelPublicBooking = (id: string, token: string, slug?: string) =>
   call<PublicBooking>(withToken(`/bookings/${id}/cancel`, token), { method: "POST" }, slug);

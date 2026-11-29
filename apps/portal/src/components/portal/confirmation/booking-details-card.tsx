@@ -6,6 +6,7 @@ import { formatSlotDate, formatSlotRange, slotClockLabel, slotCountLabel, slotSt
 import { FallbackImage } from "@/components/fallback-image";
 import { FormatBadge } from "@/components/portal/format-badge";
 import { PAYMENT_STATUS_LABEL, WALLET_NAME, hasBookingMoney, isUnderReview, type ConfirmationState } from "./confirmation-state";
+import { confirmationCardClass, confirmationCardHeaderClass, confirmationCardStatsClass, confirmationCardTotalsClass } from "./confirmation-frame";
 
 const STATUS_PILL: Record<ConfirmationState, { label: string; className: string }> = {
   confirming: { label: "Processing", className: "bg-warning/15 [&>span]:bg-warning" },
@@ -24,6 +25,7 @@ const taka = (minor: number) => `৳${fromMinorUnits(minor).toLocaleString()}`;
 function paymentLabel(b: PublicBooking) {
   const status = PAYMENT_STATUS_LABEL[b.paymentStatus];
   const w = b.walletPayment;
+  if (b.balance) return b.balance.underReview ? "Balance payment · being verified" : status;
   if (b.payAtVenue && !w) return `${status} · cash at venue`;
   if (!w) return status;
   if (b.payAtVenue && (w.status === "pending" || w.status === "succeeded")) {
@@ -47,8 +49,8 @@ export function BookingDetailsCard({
     </div>
   );
   return (
-    <article aria-label="Booking details" className="w-full min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-6">
+    <article aria-label="Booking details" className={confirmationCardClass}>
+      <div className={confirmationCardHeaderClass}>
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
           <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border sm:size-14">
             {b.ground.coverPhoto ? (
@@ -70,13 +72,13 @@ export function BookingDetailsCard({
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-4 border-y bg-muted/35 px-4 py-4 text-sm sm:grid-cols-3 sm:px-6">
+      <dl className={confirmationCardStatsClass}>
         <Stat label="Booking reference" value={b.bookingNumber} />
         <Stat label="Date" value={formatSlotDate(b.slot.date)} />
         <Stat label={slots.length > 1 ? `Time · ${slotCountLabel(slots.length)}` : "Time"} value={formatSlotRange(slots, { hour12: false })} />
       </dl>
 
-      <dl className="space-y-2 px-4 py-4 text-sm sm:px-6">
+      <dl className={confirmationCardTotalsClass}>
         {b.slots && slots.length > 1 ? (
           b.slots.map((s) => (
             <Line key={slotStartTime(s)} label={slotClockLabel(s)} value={taka(s.price)} />
@@ -86,16 +88,16 @@ export function BookingDetailsCard({
         )}
         <Line label="Service fee" value={taka(b.serviceFee)} />
         <Line label="Total" value={taka(b.total)} bold />
-        {b.walletPayment && hasBookingMoney(b) && isUnderReview(b) && (
+        {b.walletPayment && !b.balance?.underReview && hasBookingMoney(b) && isUnderReview(b) && (
           <>
             <Line label="Booking money" value={`${taka(b.walletPayment.amount)} · being verified`} />
-            <Line label="To pay at the venue" value={taka(Math.max(0, b.total - b.walletPayment.amount))} bold />
+            <Line label={b.balance ? "Balance after verification" : "To pay at the venue"} value={taka(Math.max(0, b.total - b.walletPayment.amount))} bold />
           </>
         )}
         {b.paid > 0 && b.due > 0 && !isUnderReview(b) && (
           <>
             <Line label="Paid" value={taka(b.paid)} />
-            <Line label={b.payAtVenue ? "Due at the venue" : "Due"} value={taka(b.due)} bold />
+            <Line label={b.payAtVenue && !b.balance ? "Due at the venue" : "Due"} value={taka(b.due)} bold />
           </>
         )}
         <Line label="Payment" value={paymentLabel(b)} />

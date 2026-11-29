@@ -1,9 +1,11 @@
-.panel {
-  background-color: transparent;
-}
-
-@media (prefers-reduced-transparency: reduce) {
+@media (width >= 48rem) {
   .panel {
-    background-color: var(--sidebar);
+    background-color: transparent;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .panel {
+      background-color: var(--sidebar);
+    }
   }
 }

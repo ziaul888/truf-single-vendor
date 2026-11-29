@@ -16,6 +16,7 @@ import {
 } from "./booking-status-helpers";
 import { PayAtVenueBadge } from "./pay-at-venue-badge";
 import { WalletBadge, WalletPaymentNotice } from "./wallet-payment-info";
+import { KeepBookingBalance } from "./keep-booking-balance";
 
 export function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -122,13 +123,13 @@ export function BookingPaymentCard({ booking }: { booking: BookingDetail }) {
       <CardContent className="space-y-3 text-sm">
         <DetailRow label="Status">
           <span className="flex items-center gap-1.5">
-            {booking.payAtVenue && <PayAtVenueBadge />}
-            {booking.walletPayment && <WalletBadge payment={booking.walletPayment} bookingMoney={hasBookingMoney(booking)} />}
+            {booking.payAtVenue && !booking.balanceDueAt && <PayAtVenueBadge />}
+            {booking.walletPayment && <WalletBadge payment={booking.walletPayment} bookingMoney={hasBookingMoney(booking) && !booking.balanceUnderReview} />}
             <Badge variant={paymentStatusVariant(booking.paymentStatus)}>{PAYMENT_STATUS_LABEL[booking.paymentStatus]}</Badge>
           </span>
         </DetailRow>
         {booking.walletPayment && (
-          <WalletPaymentNotice payment={booking.walletPayment} balance={hasBookingMoney(booking) ? bookingMoneyBalance(booking, booking.walletPayment) : undefined} />
+          <WalletPaymentNotice payment={booking.walletPayment} balance={!booking.balanceUnderReview && hasBookingMoney(booking) ? bookingMoneyBalance(booking, booking.walletPayment) : undefined} balanceBeforeSlot={Boolean(booking.balanceDueAt)} />
         )}
         <Separator />
         <DetailRow label="Slot price"><span>{slotPriceLabel(booking.amount)}</span></DetailRow>
@@ -148,6 +149,7 @@ export function BookingPaymentCard({ booking }: { booking: BookingDetail }) {
         {booking.due > 0 && booking.dueNote && (
           <DetailRow label="Due note"><span className="italic text-muted-foreground">{booking.dueNote}</span></DetailRow>
         )}
+        <KeepBookingBalance booking={booking} />
 
         <Separator />
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payments</p>

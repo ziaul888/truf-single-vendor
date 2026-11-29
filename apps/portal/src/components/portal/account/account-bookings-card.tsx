@@ -8,6 +8,7 @@ import { listMyBookings, toAppPath } from "@/lib/portal-bookings";
 import { bookingSlotCount, formatBookingSlots } from "@/lib/booking-slots";
 import { formatSlotDate, slotCountLabel, slotPriceLabel } from "@/lib/slot-format";
 import { SkeletonBlock } from "@/components/portal/loading/skeleton-block";
+import { accountCardClass } from "@/components/portal/loading/account-skeletons";
 import { isUnderReview } from "@/components/portal/confirmation/confirmation-state";
 
 /** Next booking plus upcoming / past totals, linking to My bookings. */
@@ -18,10 +19,10 @@ export function AccountBookingsCard() {
   const next = upcoming.data?.data[0];
 
   return (
-    <section className="rounded-2xl border bg-card p-6">
+    <section className={accountCardClass}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-bold"><CalendarDays className="h-4 w-4 text-primary" />Bookings</h2>
-        <Link href="/my-bookings" className="flex items-center text-sm font-semibold text-accent hover:underline">
+        <Link href="/my-bookings" className="flex min-h-11 items-center text-sm font-semibold text-accent hover:underline">
           My bookings <ChevronRight className="h-4 w-4" />
         </Link>
       </div>
@@ -32,7 +33,13 @@ export function AccountBookingsCard() {
       </dl>
 
       {upcoming.isPending ? (
-        <SkeletonBlock className="mt-4 h-16" />
+        <div role="status" aria-label="Loading upcoming bookings">
+          <SkeletonBlock className="mt-4 h-16" />
+        </div>
+      ) : !upcoming.data && upcoming.isError ? (
+        <button type="button" onClick={() => upcoming.refetch()} className="mt-4 min-h-11 text-sm font-semibold underline">
+          Retry upcoming bookings
+        </button>
       ) : next ? (
         <Link href={toAppPath(next.confirmationUrl)} className="mt-4 block rounded-xl border p-4 transition-colors hover:border-primary">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next up</p>

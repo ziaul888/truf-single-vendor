@@ -82,6 +82,7 @@ export function useBookingMutation<TVars, TResult>(fn: (vars: TVars) => Promise<
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
+    onError: () => { void qc.invalidateQueries({ queryKey: [...scope, ...BOOKINGS_KEY] }); },
     onSuccess: () => {
       for (const key of [
         BOOKINGS_KEY,
@@ -144,6 +145,7 @@ export function useCancelBooking() {
       reason?: string;
       notifyCustomer?: boolean;
       rejectWalletPayment?: boolean;
+      verifyRequestedWallet?: boolean;
     }) => (await client.post(`/admin/bookings/${id}/cancel`, body)).data.data as Booking
   );
 }
@@ -157,6 +159,13 @@ export function useMarkNoShow() {
   return useBookingMutation(
     async ({ id, ...body }: { id: string; reason?: string }) =>
       (await client.post(`/admin/bookings/${id}/no-show`, body)).data.data as Booking
+  );
+}
+
+export function useKeepBookingWithBalance() {
+  const { client } = useDashboardApi();
+  return useBookingMutation(async (id: string) =>
+    (await client.post(`/admin/bookings/${id}/keep-with-balance`)).data.data as Booking
   );
 }
 

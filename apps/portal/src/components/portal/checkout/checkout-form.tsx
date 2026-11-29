@@ -14,13 +14,15 @@ import { CustomerSignInLink } from "@/components/portal/account/customer-sign-in
 import { LinkPhoneForm } from "@/components/portal/account/link-phone-form";
 import { checkoutFormSchema, CHECKOUT_FIELDS, EMAIL_REQUIRED_MESSAGE, type CheckoutFormValues } from "./checkout-schema";
 import { Field, PaymentChoice } from "./checkout-fields";
-import { formatSlotsParam, slotStartMinute, slotStartTime } from "@/lib/slot-format";
+import { formatSlotDate, formatSlotsParam, slotStartMinute, slotStartTime } from "@/lib/slot-format";
 import { bookingSlotLimit } from "@/lib/booking-limits";
 import type { PublicSlot } from "@/types/slot";
 import { slotsSubtotal, takaLabel } from "./checkout-totals";
 import { useCheckoutOptions } from "@/hooks/useCheckoutOptions";
 import { DepositWalletPicker, WalletFields } from "./wallet-fields";
 import { cashDepositAmount } from "@/lib/cash-deposit";
+import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
+import { CheckoutActionSkeleton, PaymentOptionsSkeleton, checkoutFormClass } from "@/components/portal/loading/checkout-skeleton";
 import type { WalletMethod } from "@/types/booking";
 
 interface FormError { message: string; slotTaken: boolean; myBookings?: boolean }
@@ -29,10 +31,10 @@ const CHECKOUT_ACTION_CLASS =
   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-center text-sm font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export function CheckoutForm({
-  groundId, date, slots, disabled, initialMethod = "card",
+  groundId, date, slots, initialMethod = "card",
 }: {
   /** One ground and date; 1 to 4 slots, earliest first (prices in the smallest unit). */
-  groundId: string; date: string; slots: PublicSlot[]; disabled: boolean;
+  groundId: string; date: string; slots: PublicSlot[];
   /** The method chosen before signing in (`?method=` on the way back). */
   initialMethod?: CheckoutMethod;
 }) {
@@ -68,7 +70,19 @@ export function CheckoutForm({
 
   // An older API without the field still takes card payments.
   const cardEnabled = !!options.data && options.data.cardEnabled !== false;
-  const cashEnabled = options.data?.cashEnabled ?? false;
+  const minimum = options.data?.balanceCheckoutMinimum;
+  const balanceHours = options.data?.balanceDueHours ?? 0;
+  const firstSlot = slots[0];
+  const firstStart = firstSlot && slotStartTime(firstSlot);
+  const requireFull = Boolean(minimum && firstStart &&
+    `${date}T${firstStart}` <= `${minimum.date}T${minimum.time}`);
+  const cashEnabled = (options.data?.cashEnabled ?? false) && !requireFull;
+  const balanceDeadline = balanceHours > 0 && firstStart
+    ? new Date(Date.parse(`${date}T${firstStart}Z`) - balanceHours * 3_600_000).toISOString()
+    : undefined;
+  const deadlineLabel = balanceDeadline
+    ? `${formatSlotDate(balanceDeadline.slice(0, 10))}, ${balanceDeadline.slice(11, 16)} venue time`
+    : undefined;
   const wallets = options.data?.wallets ?? [];
   // The methods on offer, in display order; the choice falls back to the first one available.
   const available: CheckoutMethod[] = [
@@ -104,6 +118,7 @@ export function CheckoutForm({
       const result = await startCheckout({
         groundId, date, slots: slots.map((s) => ({ startHour: s.startHour, startMinute: slotStartMinute(s) })),
         customerName, customerEmail, customerPhone, paymentMethod: method,
+        ...(bookingMoneyOn && balanceHours > 0 && { balanceDueHours: balanceHours }),
         ...(payWallet && {
           ...(bookingMoneyOn && { depositMethod: payWallet.method }),
           reference: reference.trim().toUpperCase(), payerNumber: payerNumber.trim(),
@@ -158,7 +173,7 @@ export function CheckoutForm({
   const total = totalMinor === null ? null : takaLabel(totalMinor);
   const depositMinor = totalMinor !== null && depositPercent !== null ? cashDepositAmount(totalMinor, depositPercent) : null;
   const bookingMoney = totalMinor !== null && depositMinor !== null && depositPercent !== null
-    ? { deposit: takaLabel(depositMinor), balance: takaLabel(totalMinor - depositMinor), percent: depositPercent }
+    ? { deposit: takaLabel(depositMinor), balance: takaLabel(totalMinor - depositMinor), percent: depositPercent, deadlineLabel }
     : undefined;
   // Booking money needs a wallet to send it to; turf-api hides cash otherwise, this guards a stale page.
   const noDepositWallet = bookingMoneyOn && !depositWallet;
@@ -172,7 +187,7 @@ export function CheckoutForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-6 rounded-2xl border bg-card p-4 sm:p-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className={checkoutFormClass}>
       <div>
         <h2 className="mb-4 font-bold">Your details</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -198,10 +213,10 @@ export function CheckoutForm({
           <Wallet className="h-4 w-4" /> Payment
         </h2>
         {options.isPending ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading payment options…
-          </p>
-        ) : options.isError ? (
+          <div role="status" aria-label="Loading payment options">
+            <PaymentOptionsSkeleton />
+          </div>
+        ) : options.isLoadingError ? (
           <p role="alert" className="text-sm text-destructive">
             Couldn&apos;t load payment options.{" "}
             <button type="button" onClick={() => options.refetch()} className="underline">Try again</button>
@@ -215,8 +230,10 @@ export function CheckoutForm({
             wallets={wallets}
             holdMinutes={options.data.holdMinutes}
             depositPercent={depositPercent}
+            balanceDeadline={deadlineLabel}
           />
         )}
+        {requireFull && <p className="mt-2 text-sm text-muted-foreground">This slot requires full payment.</p>}
         {/* Signed out, cash and wallets ask to sign in first, before any TrxID is typed (it would be lost on the way). */}
         {needsSignIn
           ? !sessionPending && (
@@ -240,7 +257,7 @@ export function CheckoutForm({
       </div>
 
       <div>
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" {...register("acceptTerms")} />
           <span>
             I agree to the venue&apos;s booking and cancellation rules.
@@ -268,11 +285,10 @@ export function CheckoutForm({
         </div>
       )}
 
-      <div
-        data-mobile-cta
-        className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:bg-card max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-      >
-        {needsSignIn && !sessionPending ? (
+      <PortalBottomAction>
+        {options.isPending || (needsSignIn && sessionPending) ? (
+          <CheckoutActionSkeleton />
+        ) : needsSignIn ? (
           <CustomerSignInLink href={signInHref} className={CHECKOUT_ACTION_CLASS}>
             <Smartphone className="h-4 w-4 shrink-0" aria-hidden /> Sign in with phone
           </CustomerSignInLink>
@@ -280,18 +296,18 @@ export function CheckoutForm({
           <button
             type="submit"
             data-football-kick
-            disabled={disabled || busy || !canPay || needsSignIn || exceedsSlotLimit || noDepositWallet}
+            disabled={busy || !canPay || exceedsSlotLimit || noDepositWallet}
             className={CHECKOUT_ACTION_CLASS}
           >
-            {busy || needsSignIn
-              ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+            {busy
+              ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden />
               : <Lock className="h-4 w-4 shrink-0" aria-hidden />}
             {options.data && !canPay
               ? "Online booking unavailable"
-              : needsSignIn ? "Checking sign-in…" : submitLabel(method, total, busy, bookingMoneyOn ? bookingMoney?.deposit : undefined)}
+              : submitLabel(method, total, busy, bookingMoneyOn ? bookingMoney?.deposit : undefined)}
           </button>
         )}
-      </div>
+      </PortalBottomAction>
     </form>
   );
 }
