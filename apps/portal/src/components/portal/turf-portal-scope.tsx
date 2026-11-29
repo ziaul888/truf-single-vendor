@@ -18,11 +18,13 @@ export function TurfPortalScope({ slug, timezone, homePath, children }: PortalCo
 
 export const useTurfPortal = () => useContext(PortalScope);
 
-export function PortalLink({ href, ...props }: ComponentProps<typeof Link>) {
+export function PortalLink({ href, prefetch, ...props }: ComponentProps<typeof Link>) {
   const portal = useTurfPortal();
-  if (typeof href !== "string") return <Link {...props} href={href} />;
+  if (typeof href !== "string") return <Link {...props} href={href} prefetch={prefetch} />;
   const target = portal && (href === "/" || href.startsWith("/#"))
     ? `${portal.homePath}${href.slice(1)}`
     : turfPortalPath(portal?.slug, href);
-  return <Link {...props} href={target} />;
+  // These routes can load their content or shell in advance. Account data loads in the browser.
+  const preload = href === "/" || href === "/account" || href === "/my-bookings";
+  return <Link {...props} href={target} prefetch={prefetch ?? (preload ? true : undefined)} />;
 }

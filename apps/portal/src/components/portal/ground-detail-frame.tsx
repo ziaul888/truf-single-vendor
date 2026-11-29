@@ -15,9 +15,9 @@ export function GroundDetailFrame({ breadcrumb, gallery, heading, picker, detail
       <div className="grid min-w-0 grid-cols-1 gap-x-10 gap-y-4 sm:gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* On phones the photo sits behind the heading; md:contents restores the plain grid above it. */}
         {gallery ? (
-          <div className="relative min-w-0 md:contents">
-            <div className="absolute inset-0 md:static md:order-first md:col-span-full lg:row-start-1">{gallery}</div>
-            <div className="absolute inset-0 rounded-2xl bg-linear-to-b from-sidebar/20 to-sidebar/80 md:hidden" />
+          <div className="relative min-w-0 max-md:isolate max-md:overflow-hidden max-md:rounded-2xl md:contents">
+            <div className="absolute inset-0 min-w-0 md:static md:order-first md:col-span-full lg:row-start-1">{gallery}</div>
+            <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-sidebar/20 to-sidebar/80 md:hidden" />
             <div className="relative min-w-0 px-4 pb-4 pt-28 md:p-0 lg:col-start-1 lg:row-start-2">
               {heading}
             </div>

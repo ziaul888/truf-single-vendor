@@ -3,7 +3,7 @@ import { turfPortalPath } from "@/lib/turf-portal-path";
 import { FallbackImage } from "@/components/fallback-image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ChevronRight, MapPin } from "lucide-react";
+import { ChevronRight, ImageOff, MapPin } from "lucide-react";
 import { SlotPicker } from "@/components/portal/slot-picker";
 import { ShareButton } from "@/components/portal/share-button";
 import { FormatBadge } from "@/components/portal/format-badge";
@@ -106,16 +106,42 @@ function Breadcrumb({ name, single }: { name: string; single: boolean }) {
 function Gallery({ images }: { images: string[] }) {
   const [hero, ...rest] = images;
   if (!hero) return null;
+  const thumbnails = rest.slice(0, 4);
+  const hasThumbnails = thumbnails.length > 0;
+  const twoColumns = thumbnails.length > 2;
+
   return (
-    <div className="grid aspect-video h-full grid-cols-1 grid-rows-1 gap-2 overflow-hidden rounded-2xl bg-muted md:aspect-auto md:h-105 md:grid-cols-4 md:grid-rows-2">
-      <div className="relative md:col-span-2 md:row-span-2">
-        <FallbackImage src={hero} alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+    <div className={cn(
+      "grid h-full w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl bg-muted md:h-80 lg:h-96",
+      hasThumbnails && "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-2",
+    )}>
+      <div className="relative min-w-0">
+        <FallbackImage
+          src={hero}
+          alt=""
+          fill
+          priority
+          sizes={hasThumbnails ? "(min-width: 1280px) 808px, (min-width: 768px) 67vw, 100vw" : "(min-width: 1280px) 1216px, 100vw"}
+          className="object-cover"
+          fallback={(
+            <div className="absolute inset-0 flex justify-center bg-muted pt-8 text-muted-foreground md:items-center md:pt-0" role="img" aria-label="Ground photo unavailable">
+              <ImageOff aria-hidden className="h-7 w-7" />
+            </div>
+          )}
+        />
       </div>
-      {rest.slice(0, 4).map((src, i) => (
-        <div key={i} className="relative hidden md:block">
-          <FallbackImage src={src} alt="" fill sizes="25vw" className="object-cover" />
+      {hasThumbnails && (
+        <div className={cn("hidden min-h-0 min-w-0 auto-rows-fr grid-cols-1 gap-2 md:grid", twoColumns && "md:grid-cols-2")}>
+          {thumbnails.map((src, index) => {
+            const wide = thumbnails.length === 3 && index === 2;
+            return (
+              <div key={index} className={cn("relative min-h-0 min-w-0", wide && "col-span-2")}>
+                <FallbackImage src={src} alt="" fill sizes={twoColumns && !wide ? "(min-width: 1280px) 200px, 17vw" : "(min-width: 1280px) 400px, 33vw"} className="object-cover" />
+              </div>
+            );
+          })}
         </div>
-      ))}
+      )}
     </div>
   );
 }

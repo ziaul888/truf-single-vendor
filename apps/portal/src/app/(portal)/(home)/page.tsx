@@ -14,9 +14,6 @@ import { HowItWorksSection } from "@/components/portal/home/how-it-works-section
 import { VisitUsSection } from "@/components/portal/home/visit-us-section";
 import { HomeSectionReveal } from "@/components/portal/home/home-section-reveal";
 
-// Legacy venue content is cached. Published turf content is checked on each request.
-export const revalidate = 60;
-
 export async function generateMetadata(): Promise<Metadata> {
   const slug = await getTurfPortalSlug();
   const venue = await getPublicVenue(slug);

@@ -38,8 +38,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const slug = await getTurfPortalSlug();
-  const { venue, social } = await getPublicWebsite(slug);
-  const [bookHref, homePath] = await Promise.all([bookingHref(slug), getTurfPortalHome(slug)]);
+  const [{ venue, social }, bookHref, homePath] = await Promise.all([
+    getPublicWebsite(slug), bookingHref(slug), getTurfPortalHome(slug),
+  ]);
   return (
     <TurfPortalScope slug={slug} timezone={slug ? venue.locale.timezone : undefined} homePath={homePath}>
       <FootballClickFeedback className={cn(

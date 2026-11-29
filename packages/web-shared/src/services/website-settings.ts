@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { notFound, unstable_rethrow } from "next/navigation";
 import type { WebsiteSettings } from "../validations/website-settings";
 import type { PublicVenue } from "../types/settings";
@@ -8,7 +10,6 @@ import { turfPortalApiPrefix } from "../lib/turf-portal-path";
 // Server code can't use the relative /api/v1 proxy path, so it calls turf-api directly.
 
 const API_TARGET = process.env.API_PROXY_TARGET ?? "http://localhost:4000";
-// Cached for as long as turf-api caches it, so a visit doesn't wait on a round trip to the API server.
 const CACHE = { revalidate: 60, tags: ["website"] };
 
 export interface PublicWebsite extends WebsiteSettings {
@@ -23,13 +24,19 @@ export async function getPublicTurfWebsite(slug: string, signal?: AbortSignal): 
   return json.data;
 }
 
+// Cache by slug and retain "unpublished" results so a 404 can replace older public content.
+const getCachedTurfWebsite = cache(unstable_cache(
+  (slug: string) => getPublicTurfWebsite(slug),
+  [API_TARGET, "turf-website"],
+  CACHE,
+));
+
 /**
- * GET /website: the content plus the public venue profile, in one request. Cached here for 60 s
- * (turf-api caches it for 60 s too), so an admin's edit can take up to a minute to show on the portal.
+ * Public website content and venue profile, revalidated once a minute.
  */
 export async function getPublicWebsite(slug?: string): Promise<PublicWebsite> {
   if (slug) {
-    const website = await getPublicTurfWebsite(slug);
+    const website = await getCachedTurfWebsite(slug);
     if (!website) notFound();
     return website;
   }

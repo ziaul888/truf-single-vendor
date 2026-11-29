@@ -12,6 +12,8 @@ const platformAppOrigin = new URL(
 const nextConfig = {
   reactStrictMode: true,
   turbopack: { root: fileURLToPath(new URL("../..", import.meta.url)) },
+  // Match the public content revalidation window for fully prefetched routes.
+  experimental: { staleTimes: { static: 60 } },
   // Keep the fixed mobile navigation and checkout actions clear in local previews.
   devIndicators: false,
   // Dev only: lets a phone on the local network load the dev server. Without it, Next blocks

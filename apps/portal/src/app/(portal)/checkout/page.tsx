@@ -23,7 +23,7 @@ export default async function CheckoutPage({
   searchParams: Promise<{ groundId?: string; date?: string; slots?: string; hour?: string; minute?: string; method?: string }>;
 }) {
   const [{ groundId, date, slots: slotsParam, hour, minute, method }, slug] = await Promise.all([searchParams, getTurfPortalSlug()]);
-  const ground = groundId ? await getPublicGround(groundId, slug) : null;
+  const ground = groundId ? await getPublicGround(groundId, slug, { fresh: true }) : null;
 
   // `slots=18:00,19:30` (one ground and date). Older links carry one slot as `hour` and `minute`.
   const hourNum = hour && /^\d+$/.test(hour) ? Number(hour) : null;
