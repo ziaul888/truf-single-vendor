@@ -54,6 +54,34 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+self.addEventListener("push", (event) => {
+  let message;
+  try {
+    message = event.data?.json();
+  } catch {
+    return;
+  }
+  if (!message || typeof message.title !== "string" || typeof message.body !== "string") return;
+  event.waitUntil(self.registration.showNotification(message.title, {
+    body: message.body,
+    tag: typeof message.tag === "string" ? message.tag : undefined,
+    data: { path: message.path },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = event.notification.data?.path;
+  if (typeof path !== "string" || !path.startsWith("/")) return;
+  const url = new URL(path, self.location.origin);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    const existing = clients.find((client) => client.url === url.href);
+    return existing ? existing.focus() : self.clients.openWindow(url.href);
+  }));
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.mode !== "navigate" || request.destination !== "document") return;

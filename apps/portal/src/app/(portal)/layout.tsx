@@ -7,6 +7,7 @@ import { VenueMark } from "@/components/portal/venue-mark";
 import { MobileMenu } from "@/components/portal/mobile-menu";
 import { AdminDashboardLink } from "@/components/portal/admin-dashboard-link";
 import { CustomerNav } from "@/components/portal/account/customer-nav";
+import { CustomerPushSync } from "@/components/portal/account/customer-push-sync";
 import { CustomerSignInProvider } from "@/components/portal/account/customer-sign-in-dialog";
 import { PortalTabBar } from "@/components/portal/portal-tab-bar";
 import { PortalFooter } from "@/components/portal/portal-footer";
@@ -57,6 +58,7 @@ export default async function PortalLayout({ children }: { children: React.React
         "has-[[data-mobile-cta]]:[&_[data-portal-tabs]]:hidden",
       )}>
         <CustomerSignInProvider>
+          <CustomerPushSync />
           <PortalHeader venue={venue} bookHref={bookHref} />
           <main id="portal-main" tabIndex={-1} className="flex-1">{children}</main>
           <PortalFooter venue={venue} social={social} bookHref={bookHref} showBookingGuide={sections.howItWorks.enabled} />

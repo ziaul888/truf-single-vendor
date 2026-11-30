@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Save, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BrowserPushAlerts } from "@/components/browser-push-alerts";
 import { useMe } from "@/hooks/useMe";
 import { useDashboardAudience } from "@/components/dashboard-audience";
 import { useNotificationSettings, useUpdateNotifications } from "@/hooks/useSettings";
@@ -23,7 +24,7 @@ import {
 } from "@/validations/notifications";
 
 const TITLE = "Notifications";
-const DESCRIPTION = "Who gets which emails, and how they're sent";
+const DESCRIPTION = "Manage browser alerts and email preferences";
 
 export default function NotificationsSettingsPage() {
   const { data: settings, isLoading, isError, refetch } = useNotificationSettings();
@@ -109,6 +110,8 @@ export default function NotificationsSettingsPage() {
         )}
       </form>
 
+      <BrowserPushAlerts path={audience === "owner" ? "/api/v1/owner/admin/push" : "/api/v1/admin/push"}
+        description="Get alerts about new bookings, payment reviews, cancellations and refunds on this device." />
       {audience === "staff" && <><TestEmailBox configured={settings.email.configured} /><EmailLogTable /></>}
     </div>
   );

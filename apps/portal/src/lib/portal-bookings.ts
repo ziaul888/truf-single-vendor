@@ -158,6 +158,9 @@ export const listMyBookings = (scope: "upcoming" | "past", page: number, limit =
     slug,
   );
 
+export const getBookingAlertLink = (id: string, slug?: string) =>
+  call<{ confirmationUrl: string }>(`/customer/push/booking/${encodeURIComponent(id)}`, undefined, slug);
+
 /** Turns turf-api's absolute or relative confirmation link into an in-app path. */
 export function toAppPath(url: string) {
   const u = new URL(url, typeof window === "undefined" ? "http://localhost" : window.location.origin);
