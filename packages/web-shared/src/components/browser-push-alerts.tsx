@@ -132,14 +132,13 @@ export function KeepCustomerPushEnabled({ path, customerId }: { path: string; cu
   return null;
 }
 
-export function BrowserPushAlerts({ path, description, customerId, dashboardUrl }: {
+export function BrowserPushAlerts({ path, description, dashboardUrl }: {
   path: string;
   description: string;
-  customerId?: string;
   dashboardUrl?: string;
 }) {
   const queryClient = useQueryClient();
-  const state = usePushState(path, customerId);
+  const state = usePushState(path);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const errorId = useId();
@@ -155,7 +154,7 @@ export function BrowserPushAlerts({ path, description, customerId, dashboardUrl 
       } else if (Notification.permission === "granted" || await Notification.requestPermission() === "granted") {
         await enroll(path, publicKey);
       }
-      await queryClient.invalidateQueries({ queryKey: pushQueryKey(path, customerId) });
+      await queryClient.invalidateQueries({ queryKey: pushQueryKey(path) });
     } catch (error) {
       setError(error);
     } finally {
@@ -188,7 +187,7 @@ export function BrowserPushAlerts({ path, description, customerId, dashboardUrl 
         <Button asChild variant="outline" className="min-h-11">
           <a href={dashboardUrl}>Open TurfOps dashboard</a>
         </Button>
-      ) : info && publicKey && info.permission !== "denied" && (!customerId || !info.enabled) && (
+      ) : info && publicKey && info.permission !== "denied" && (
         <Button type="button" variant={info.enabled ? "outline" : "default"} className="min-h-11" disabled={busy || state.isFetching} aria-describedby={failure ? errorId : undefined}
           onClick={() => void changeEnrollment(publicKey, info.enabled)}>
           {busy ? "Updating…" : info.enabled ? "Disable notifications" : "Enable notifications"}

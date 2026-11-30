@@ -9,7 +9,7 @@ export function GroundDetailFrame({ breadcrumb, gallery, heading, picker, detail
   details: ReactNode;
 }) {
   return (
-    <div className="portal-safe-x mx-auto max-w-7xl py-4 sm:px-6 sm:py-8 lg:px-8">
+    <div data-ground-detail className="portal-safe-x mx-auto max-w-7xl py-4 sm:px-6 sm:py-8 lg:px-8">
       {breadcrumb}
       <div className="grid min-w-0 grid-cols-1 gap-x-10 gap-y-4 sm:gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* On phones the photo sits behind the heading; md:contents restores the plain grid above it. */}

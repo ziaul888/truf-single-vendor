@@ -4,6 +4,7 @@ import type { ApiPublicGround, GroundFormat, Sport, Surface } from "@/types/grou
 import type { PublicSlot } from "@/types/slot";
 import { turfPortalApiPrefix, turfPortalPath } from "@/lib/turf-portal-path";
 import { unstable_cache } from "next/cache";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 
 // Server-side reads of turf-api's public grounds for the customer portal.
@@ -11,6 +12,7 @@ import { cache } from "react";
 
 const API_TARGET = process.env.API_PROXY_TARGET ?? "http://localhost:4000";
 const CATALOG_CACHE = { revalidate: 60 };
+const SEARCH_SLOTS_CACHE = { revalidate: 15 };
 
 function toPortalGround(g: ApiPublicGround): Ground {
   return {
@@ -97,18 +99,28 @@ export function getPublicGround(id: string, slug?: string, { fresh = false } = {
   return (fresh ? fetchPublicGround : getCachedGround)(id, slug);
 }
 
-/** A ground's slots on one date, with live availability. [] if turf-api can't be reached. */
-export async function getPublicSlots(groundId: string, date: string, slug?: string): Promise<PublicSlot[]> {
+async function fetchPublicSlots(groundId: string, date: string, slug?: string): Promise<PublicSlot[]> {
+  const query = new URLSearchParams({ date });
+  const res = await fetch(`${API_TARGET}/api/v1${turfPortalApiPrefix(slug)}/grounds/${encodeURIComponent(groundId)}/slots?${query}`, {
+    cache: "no-store",
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json.error ?? "Failed to load slots");
+  return json.data;
+}
+
+const getCachedSearchSlots = cache(unstable_cache(
+  fetchPublicSlots,
+  [API_TARGET, "portal-search-slots"],
+  SEARCH_SLOTS_CACHE,
+));
+
+/** Reuse search results by turf, ground and date. Checkout reads availability live. */
+export async function getPublicSlots(groundId: string, date: string, slug?: string, { forSearch = false } = {}): Promise<PublicSlot[]> {
   try {
-    const query = new URLSearchParams({ date });
-    const res = await fetch(`${API_TARGET}/api/v1${turfPortalApiPrefix(slug)}/grounds/${encodeURIComponent(groundId)}/slots?${query}`, {
-      cache: "no-store",
-    });
-    const json = await res.json();
-    return json.success ? json.data : [];
+    return await (forSearch ? getCachedSearchSlots : fetchPublicSlots)(groundId, date, slug);
   } catch (err) {
     console.error("Failed to load slots from turf-api", err);
     return [];
   }
 }
-import { notFound } from "next/navigation";

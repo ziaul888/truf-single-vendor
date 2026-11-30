@@ -1,5 +1,5 @@
 import type {
-  CheckoutMethod, CheckoutOptions, CheckoutResult, CustomerBooking, CustomerSession, PayResult, PublicBooking, WalletMethod,
+  AcceptedSlotPrice, CheckoutMethod, CheckoutOptions, CheckoutResult, CustomerBooking, CustomerSession, PayResult, PublicBooking, WalletMethod,
 } from "@/types/booking";
 import { checkoutSlotRequest } from "@/lib/booking-requests";
 import { turfPortalApiPrefix } from "@/lib/turf-portal-path";
@@ -50,6 +50,7 @@ export const startCheckout = (body: {
   /** Cash with booking money only: the wallet the booking money was sent through. Never sent for other methods. */
   depositMethod?: WalletMethod;
   balanceDueHours?: number;
+  acceptedPrice: AcceptedSlotPrice;
 }, slug?: string) => {
   const { slots, ...details } = body;
   return call<CheckoutResult>("/checkout", {

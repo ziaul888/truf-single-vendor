@@ -36,9 +36,12 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
   const all = await listPublicGrounds({}, slug);
   if (all.length === 1) redirect(turfPortalPath(slug, `/grounds/${all[0].id}${query.date ? `?date=${query.date}` : ""}`));
   const { sport, format, surface } = query;
-  const [list, venue] = await Promise.all([listPublicGrounds({ sport, format, surface }, slug), getPublicVenue(slug)]);
-  const sorted = sortGrounds(list, query.sort);
   const filtered = Boolean(sport || format || surface);
+  const [list, venue] = await Promise.all([
+    filtered ? listPublicGrounds({ sport, format, surface }, slug) : all,
+    getPublicVenue(slug),
+  ]);
+  const sorted = sortGrounds(list, query.sort);
   const today = venueToday(0, venue.locale.timezone);
   const date = query.date ?? today;
   const freeByGround = await freeSlotsFor(sorted.map((g) => g.id), date, slug);
@@ -145,7 +148,7 @@ function ResultsHeader({ count, query, venueName }: { count: number; query: Grou
 /** Each ground's available slots on one day, fetched in parallel. */
 async function freeSlotsFor(groundIds: string[], date: string, slug?: string): Promise<Record<string, PublicSlot[]>> {
   const entries = await Promise.all(groundIds.map(async (id) => {
-    const slots = await getPublicSlots(id, date, slug);
+    const slots = await getPublicSlots(id, date, slug, { forSearch: true });
     return [id, slots.filter((slot) => slot.available)] as const;
   }));
   return Object.fromEntries(entries);

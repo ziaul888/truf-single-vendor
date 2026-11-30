@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { PortalLink as Link, useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -32,10 +32,12 @@ const CHECKOUT_ACTION_CLASS =
 const DEPOSIT_WINDOW_CLOSED = "This slot requires full payment. If you already sent booking money, contact the venue before paying again.";
 
 export function CheckoutForm({
-  groundId, date, slots, initialMethod = "card",
+  groundId, date, slots, unavailable, venueContact, initialMethod = "card",
 }: {
   /** One ground and date; 1 to 4 slots, earliest first (prices in the smallest unit). */
   groundId: string; date: string; slots: PublicSlot[];
+  unavailable: boolean;
+  venueContact?: string;
   /** The method chosen before signing in (`?method=` on the way back). */
   initialMethod?: CheckoutMethod;
 }) {
@@ -51,6 +53,8 @@ export function CheckoutForm({
   const { data: session, isPending: sessionPending } = useCustomerSession();
   const [formError, setFormError] = useState<FormError | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [refreshingPrice, refreshPrice] = useTransition();
+  const [walletConflict, setWalletConflict] = useState<{ reference: string; payerNumber: string } | null>(null);
   // Email is optional once signed in, required for a guest.
   // Booking money: a cash booking also pays a share by bKash / Nagad (null = off or an older API).
   const depositPercent = options.data?.cashDepositPercent ?? null;
@@ -94,7 +98,7 @@ export function CheckoutForm({
   // The wallet for booking money: the customer's pick, else the first one available.
   const depositWallet = wallets.find((w) => w.method === depositChoice) ?? wallets[0];
   const payWallet = bookingMoneyOn ? depositWallet : wallet;
-  const busy = isSubmitting || leaving;
+  const busy = isSubmitting || leaving || refreshingPrice;
   // Cash, bKash and Nagad need a signed-in customer (turf-api: 401 SIGN_IN_REQUIRED); card stays open to guests.
   const needsSignIn = method !== "card" && !session;
   const slotsParam = formatSlotsParam(slots.map(slotStartTime));
@@ -103,14 +107,15 @@ export function CheckoutForm({
   // Keep the form's value on the method shown, so the wallet fields are validated when they apply.
   useEffect(() => {
     if (options.data && chosen !== method) setValue("paymentMethod", method);
-    if (requireFull && chosen === "cash") {
+    if (requireFull && chosen === "cash" && !walletConflict) {
       setValue("reference", "");
       setValue("payerNumber", "");
       setValue("acceptTerms", false);
     }
-  }, [options.data, chosen, method, requireFull, setValue]);
+  }, [options.data, chosen, method, requireFull, setValue, walletConflict]);
 
   const onSubmit = async (values: CheckoutFormValues) => {
+    if (walletConflict || unavailable || refreshingPrice || totalMinor === null) return;
     setFormError(null);
     if (exceedsSlotLimit) {
       setFormError({ message: `You can book up to ${maxSlots} slots at a time. Pick fewer slots and try again.`, slotTaken: true });
@@ -126,6 +131,7 @@ export function CheckoutForm({
       const result = await startCheckout({
         groundId, date, slots: slots.map((s) => ({ startHour: s.startHour, startMinute: slotStartMinute(s) })),
         customerName, customerEmail, customerPhone, paymentMethod: method,
+        acceptedPrice: { slots: slots.map(({ id, price }) => ({ id, price })), total: totalMinor },
         ...(bookingMoneyOn && balanceHours > 0 && { balanceDueHours: balanceHours }),
         ...(payWallet && {
           ...(bookingMoneyOn && { depositMethod: payWallet.method }),
@@ -140,6 +146,15 @@ export function CheckoutForm({
       else router.push(toAppPath(result.confirmationUrl));
     } catch (err) {
       setLeaving(false);
+      if (err instanceof PortalApiError && err.code === "SLOT_PRICE_CHANGED") {
+        const reference = payWallet ? values.reference.trim() : "";
+        if (reference) setWalletConflict({ reference, payerNumber: values.payerNumber.trim() });
+        setValue("acceptTerms", false);
+        setFormError({ message: "Slot prices changed. Review the updated total before booking.", slotTaken: false });
+        refreshPrice(() => router.refresh());
+        await options.refetch();
+        return;
+      }
       showError(err);
     }
   };
@@ -191,6 +206,20 @@ export function CheckoutForm({
     : undefined;
   // Booking money needs a wallet to send it to; turf-api hides cash otherwise, this guards a stale page.
   const noDepositWallet = bookingMoneyOn && !depositWallet;
+
+  if (walletConflict) {
+    return (
+      <div role="alert" className="mt-8 space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
+        <p className="font-semibold">The slot price changed after your wallet transfer.</p>
+        <p>Contact the venue with your transfer details before making another payment.</p>
+        <p>Transaction ID <span className="font-mono font-semibold">{walletConflict.reference}</span></p>
+        {walletConflict.payerNumber && <p>Sender number {walletConflict.payerNumber}</p>}
+        {venueContact && <a href={venueContact} className="inline-flex min-h-11 items-center font-semibold underline">Contact the venue</a>}
+      </div>
+    );
+  }
+
+  if (unavailable) return null;
 
   if (session && !session.phone) {
     return (
@@ -312,7 +341,7 @@ export function CheckoutForm({
           <button
             type="submit"
             data-football-kick
-            disabled={busy || !canPay || exceedsSlotLimit || noDepositWallet}
+            disabled={busy || !canPay || exceedsSlotLimit || noDepositWallet || totalMinor === null}
             className={CHECKOUT_ACTION_CLASS}
           >
             {busy
@@ -320,7 +349,7 @@ export function CheckoutForm({
               : <Lock className="h-4 w-4 shrink-0" aria-hidden />}
             {options.data && !canPay
               ? "Online booking unavailable"
-              : submitLabel(method, total, busy, bookingMoneyOn ? bookingMoney?.deposit : undefined)}
+              : refreshingPrice ? "Updating prices…" : submitLabel(method, total, busy, bookingMoneyOn ? bookingMoney?.deposit : undefined)}
           </button>
         )}
       </PortalBottomAction>

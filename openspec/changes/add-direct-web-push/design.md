@@ -10,7 +10,7 @@ Use explicit per-device subscription and direct Web Push for transactional booki
 
 ## Decisions
 
-- Extend the existing worker with a push listener and same-origin click navigation. My Bookings provides the initial permission action and status. The signed-in portal restores missing subscriptions when permission is already granted. Staff retain device controls in Settings → Notifications.
+- Extend the existing worker with a push listener and same-origin click navigation. The signed-in portal restores missing subscriptions in the background when permission is already granted. Staff manage device enrollment in Settings → Notifications.
 - Store browser subscriptions and delivery deduplication in the public schema. Match the exact tenant and user. Staff delivery also checks active membership. Restrict subscription URLs to supported browser push providers before making outgoing requests.
 - Scan committed booking events and outstanding balances on a recurring backend job. Recheck booking eligibility during each scan, bound the delivery window, and track per-device event delivery in the database. Use provider expiry responses to remove invalid subscriptions.
 - Use a signed-in booking lookup for notification click-through. Generate the signed customer booking link only after the existing ownership check. Send generic lock-screen copy without customer or payment data.

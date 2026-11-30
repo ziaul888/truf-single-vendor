@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PortalLink as Link } from "@/components/portal/turf-portal-scope";
 import { FORMAT_LABEL } from "@/lib/portal-stub-data";
 import { getPublicGround, getPublicSlots } from "@/services/portal-grounds";
+import { getPublicVenue } from "@/services/website-settings";
 import { getTurfPortalSlug } from "@/services/turf-portal-request";
 import { clockTime, formatSlotDate, formatSlotRange, parseSlotsParam, slotCountLabel, slotStartTime } from "@/lib/slot-format";
 import { FormatBadge } from "@/components/portal/format-badge";
@@ -23,7 +24,11 @@ export default async function CheckoutPage({
   searchParams: Promise<{ groundId?: string; date?: string; slots?: string; hour?: string; minute?: string; method?: string }>;
 }) {
   const [{ groundId, date, slots: slotsParam, hour, minute, method }, slug] = await Promise.all([searchParams, getTurfPortalSlug()]);
-  const ground = groundId ? await getPublicGround(groundId, slug, { fresh: true }) : null;
+  const [ground, venue] = await Promise.all([
+    groundId ? getPublicGround(groundId, slug, { fresh: true }) : null,
+    getPublicVenue(slug),
+  ]);
+  const venueContact = venue.phone ? `tel:${venue.phone.replace(/[^+\d]/g, "")}` : venue.email ? `mailto:${venue.email}` : undefined;
 
   // `slots=18:00,19:30` (one ground and date). Older links carry one slot as `hour` and `minute`.
   const hourNum = hour && /^\d+$/.test(hour) ? Number(hour) : null;
@@ -53,11 +58,13 @@ export default async function CheckoutPage({
 
         {ground && <CompactSummary ground={ground} date={date} slots={slots} />}
 
-        {ground && date && slots.length > 0 && !unavailable ? (
+        {ground && date && requestedTimes.length > 0 ? (
           <CheckoutForm
             groundId={ground.id}
             date={date}
             slots={slots}
+            unavailable={unavailable}
+            venueContact={venueContact}
             initialMethod={CHECKOUT_METHODS.find((m) => m === method)}
           />
         ) : (

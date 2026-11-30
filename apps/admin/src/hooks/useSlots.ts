@@ -52,6 +52,19 @@ function useSlotMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) 
   });
 }
 
+export function useUpdateSlotDiscount() {
+  const { client, scope } = useDashboardApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { ids: string[]; percent: number | null }) => {
+      await client.post("/admin/slots/discount", input);
+    },
+    onSettled: () => {
+      for (const key of [SLOTS_KEY, ["booking-series"]]) qc.invalidateQueries({ queryKey: [...scope, ...key] });
+    },
+  });
+}
+
 /**
  * Blocks one slot. A booked slot needs `cancelBooking: true`, which cancels the booking with a full
  * refund first (`cancelledBooking` is then true). Held slots can't be blocked (409 SLOT_NOT_AVAILABLE).

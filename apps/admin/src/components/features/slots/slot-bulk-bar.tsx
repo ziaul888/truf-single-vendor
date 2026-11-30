@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Unlock, X } from "lucide-react";
+import { Ban, Percent, Unlock, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,10 +13,12 @@ import { toApiFailure } from "@/lib/api-error";
 import { BLOCK_REASON_LABEL, slotTimeLabel } from "@/lib/slot-format";
 import { BLOCK_REASONS, type BlockReason, type BulkSlotsResult } from "@/types/slot";
 
+import { canDiscountSlot } from "./slot-discount-dialog";
+
 type Pending = { action: "block"; reason: BlockReason } | { action: "unblock" };
 
 /** Actions for the slots ticked in the list. Only free slots can be blocked, only blocked ones unblocked; held and booked slots are always skipped. */
-export function SlotBulkBar({ selected, onDone }: { selected: Slot[]; onDone: () => void }) {
+export function SlotBulkBar({ selected, onDone, onDiscount }: { selected: Slot[]; onDone: () => void; onDiscount?: (slots: Slot[]) => void }) {
   const bulk = useBulkSlotAction();
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -81,6 +83,11 @@ export function SlotBulkBar({ selected, onDone }: { selected: Slot[]; onDone: ()
       >
         <Unlock className="h-3.5 w-3.5" /> Unblock {unblockable.length || ""}
       </Button>
+      {onDiscount && selected.every(canDiscountSlot) && (
+        <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => onDiscount(selected)}>
+          <Percent className="h-3.5 w-3.5" /> Discount
+        </Button>
+      )}
       <Button size="sm" variant="ghost" className="ml-auto h-8 gap-1 text-muted-foreground" onClick={onDone}>
         <X className="h-3.5 w-3.5" /> Clear
       </Button>

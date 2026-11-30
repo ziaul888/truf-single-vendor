@@ -28,8 +28,15 @@ export interface SlotBlock {
   blockedAt: string;
 }
 
+export interface SlotPricing {
+  /** Effective price in the smallest currency unit. */
+  price: number;
+  basePrice?: number;
+  discountPercent?: number;
+}
+
 /** Admin slot. Times are venue-local (Asia/Dhaka): a calendar date plus hours (and minutes). */
-export interface Slot extends SlotMinutes {
+export interface Slot extends SlotMinutes, SlotPricing {
   id: string;
   groundId: string;
   groundName: string;
@@ -38,8 +45,6 @@ export interface Slot extends SlotMinutes {
   startHour: number;
   endHour: number;
   durationMinutes: 60 | 90 | 120;
-  /** Smallest currency unit, fixed when the slot was created (peak hours included). */
-  price: number;
   status: SlotStatus;
   /** The slot start time has passed in the venue's timezone. Sent on list rows. */
   hasStarted?: boolean;
@@ -72,12 +77,11 @@ export interface SlotPage {
 }
 
 /** Customer view: never says why a slot is unavailable. */
-export interface PublicSlot extends SlotMinutes {
+export interface PublicSlot extends SlotMinutes, SlotPricing {
   id: string;
   date: string;
   startHour: number;
   endHour: number;
-  price: number;
   isPeak: boolean;
   available: boolean;
 }

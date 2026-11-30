@@ -8,24 +8,28 @@ Keep customers informed about their bookings and help venue staff respond to tim
 
 ### Requirement: Signed-in users control push alerts on their device
 
-Customer booking alerts SHALL remain enabled for a signed-in customer while the browser grants permission. The venue dashboard SHALL offer per-device opt-in and opt-out. The browser permission prompt SHALL follow an explicit user action.
+Customer booking alerts SHALL remain enabled for a signed-in customer while the browser grants permission. The customer portal SHALL omit notification enrollment controls. The venue dashboard SHALL offer per-device opt-in and opt-out. Any browser permission prompt SHALL follow an explicit user action.
 
-#### Scenario: User enables alerts
+#### Scenario: Staff enables alerts
 
-- **WHEN** a user selects Enable notifications and the browser grants permission
-- **THEN** TurfOps saves the device subscription for the signed-in account, current turf and applicable audience
-- **AND** staff can disable alerts from the dashboard, while customers manage permission in their browser or device settings
+- **WHEN** a staff member selects Enable notifications and the browser grants permission
+- **THEN** TurfOps saves the device subscription for the signed-in staff account and current turf
+- **AND** staff can disable alerts from the dashboard
 
 #### Scenario: Customer returns with permission already granted
 
 - **WHEN** a signed-in customer with a verified phone opens the portal on a browser that already allows notifications
 - **THEN** TurfOps restores a missing subscription for the current account and turf without asking for permission again
-- **AND** My Bookings shows whether alerts are on for the device
 
-#### Scenario: The current browser cannot receive push
+#### Scenario: Customer opens My Bookings without permission
+
+- **WHEN** a customer opens My Bookings on a browser without granted permission
+- **THEN** the page shows the booking list without offering enrollment or prompting for permission
+
+#### Scenario: A staff browser cannot receive push
 
 - **WHEN** a browser blocks permission, lacks Web Push support, or requires an Apple Home Screen installation
-- **THEN** the site explains the next action available on that device while the user can still manage bookings
+- **THEN** the dashboard explains the next action available on that device while staff can still manage bookings
 
 ### Requirement: Booking changes notify the appropriate audience
 

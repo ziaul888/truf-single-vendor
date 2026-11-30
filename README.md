@@ -97,9 +97,9 @@ To enable booking Web Push, generate a stable VAPID key pair once with
 `yarn exec web-push generate-vapid-keys` in `turf-api`. Set
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the Render API.
 Use a public HTTPS contact URL or a `mailto:` URI for the subject. Apply
-the Web Push migration before enabling the API. Customers grant browser
-permission under **My bookings** once per device. Staff can turn alerts on
-or off under **Settings → Notifications**.
+the Web Push migration before enabling the API. Customer alerts continue on
+devices where browser permission is already granted. Staff can turn alerts
+on or off under **Settings → Notifications**.
 
 ## Independent deployment
 

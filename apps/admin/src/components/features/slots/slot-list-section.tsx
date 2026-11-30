@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { durationLabel, formatSlotDate, slotPriceLabel, slotTimeLabel, venueToday } from "@/lib/slot-format";
 import { SLOT_STATUSES, type SlotStatus } from "@/types/slot";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SlotPrice } from "@/components/slot-price";
+import { SlotDiscountDialog, canDiscountSlot } from "./slot-discount-dialog";
 import { SlotBulkBar } from "./slot-bulk-bar";
 import { SlotHistorySheet } from "./slot-history-sheet";
 import { SlotRowActions } from "./slot-row-actions";
@@ -39,6 +41,8 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
   // Ticked slot ids on this page; cleared whenever the filters or page change.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [historyOf, setHistoryOf] = useState<Slot | null>(null);
+  const [discountSlots, setDiscountSlots] = useState<Slot[]>([]);
+  const editDiscount = !readOnly && (me?.role === "owner" || me?.role === "admin") ? setDiscountSlots : undefined;
   const [blockingBooked, setBlockingBooked] = useState<Slot | null>(null);
 
   const { data: grounds } = useGrounds();
@@ -135,7 +139,7 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
         </FilterMenu>
       </div>
 
-      {selectedSlots.length > 0 && <SlotBulkBar selected={selectedSlots} onDone={clearSelection} />}
+      {selectedSlots.length > 0 && <SlotBulkBar selected={selectedSlots} onDone={clearSelection} onDiscount={editDiscount} />}
 
       {/* Table */}
       <Card className="overflow-hidden">
@@ -153,7 +157,7 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
                 </label>
               )}
               <SlotCardList slots={slotRows} selected={selected} showGround={hasGroundChoice(grounds)} onToggle={toggleOne}
-                onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} readOnly={readOnly} />
+                onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} onDiscount={editDiscount} readOnly={readOnly} />
             </div>
             <Table className="hidden md:table">
               <TableHeader>
@@ -203,10 +207,10 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
                           <Link href={`/dashboard/bookings/${slot.booking.id}`} className="text-primary hover:underline">#{slot.booking.bookingNumber}</Link>
                         ) : <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell className="text-sm font-medium whitespace-nowrap">{slotPriceLabel(slot.price)}</TableCell>
+                      <TableCell className="text-sm font-medium whitespace-nowrap"><SlotPrice slot={slot} formatPrice={slotPriceLabel} showPercent /></TableCell>
                       <TableCell><SlotStatusPill slot={slot} /></TableCell>
                       {!readOnly && <TableCell className="text-right">
-                        <SlotRowActions slot={slot} onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} />
+                        <SlotRowActions slot={slot} onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} onDiscount={editDiscount && canDiscountSlot(slot) ? () => editDiscount([slot]) : undefined} />
                       </TableCell>}
                     </TableRow>
                   ))
@@ -230,6 +234,7 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
           </div>
         )}
       </Card>
+      {discountSlots.length > 0 && <SlotDiscountDialog slots={discountSlots} onClose={() => setDiscountSlots([])} />}
       <SlotHistorySheet slot={historyOf} onClose={() => setHistoryOf(null)} />
       <BlockBookedSlotDialog slot={blockingBooked} onClose={() => setBlockingBooked(null)} />
     </div>

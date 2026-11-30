@@ -166,9 +166,15 @@ export interface BookingPage {
   counts: BookingCounts;
 }
 
+export interface AcceptedSlotPrice {
+  slots: { id: string; price: number }[];
+  total: number;
+}
+
 export interface CreateBookingInput {
   /** 1 to 4 slots of one ground and date. */
   slotIds: string[];
+  acceptedPrice?: AcceptedSlotPrice;
   /** `email` optional: left out, the customer's stored one is used, else none. */
   customer: { id?: string; name: string; phone: string; email?: string };
   payment:

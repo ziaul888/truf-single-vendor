@@ -12,7 +12,8 @@ export interface TimeSlot {
   endTime: string;
   status: "available" | "taken";
   /** Whole currency units, including any peak hours. */
-  price?: number;
+  price: number;
+  priceMinor: number;
 }
 
 /** A ground's open slots on a date, from turf-api, in the shape the booking form uses. */
@@ -35,6 +36,7 @@ export function useAvailableSlots(groundId: string | undefined, date: string | u
         endTime: slotEndTime(s),
         status: "available" as const,
         price: fromMinorUnits(s.price),
+        priceMinor: s.price,
       }));
     },
     enabled: Boolean(groundId && date),

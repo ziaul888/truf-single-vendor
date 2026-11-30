@@ -24,7 +24,10 @@ export function PortalLink({ href, prefetch, ...props }: ComponentProps<typeof L
   const target = portal && (href === "/" || href.startsWith("/#"))
     ? `${portal.homePath}${href.slice(1)}`
     : turfPortalPath(portal?.slug, href);
-  // These routes can load their content or shell in advance. Account data loads in the browser.
-  const preload = href === "/" || href === "/account" || href === "/my-bookings";
+  const path = target.split(/[?#]/, 1)[0];
+  const groundsPath = turfPortalPath(portal?.slug, "/grounds");
+  // Prefetch public ground pages. Booking and account data still use their own live reads.
+  const preload = href === "/" || href === "/account" || href === "/my-bookings" ||
+    path === groundsPath || path.startsWith(`${groundsPath}/`);
   return <Link {...props} href={target} prefetch={prefetch ?? (preload ? true : undefined)} />;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { toast } from "sonner";
-import { Ban, Eye, History, Unlock } from "lucide-react";
+import { Ban, Eye, History, Percent, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -25,6 +25,7 @@ interface Props {
   onHistory: (slot: Slot) => void;
   /** Booked slots ask first: blocking cancels and refunds the booking. */
   onBlockBooked: (slot: Slot) => void;
+  onDiscount?: () => void;
   large?: boolean;
 }
 
@@ -32,7 +33,7 @@ interface Props {
  * History, View booking, Block and Unblock for one slot row.
  * Free slots block straight away; booked ones go through a confirm; held ones (customer paying) can't be blocked.
  */
-export function SlotRowActions({ slot, onHistory, onBlockBooked, large }: Props) {
+export function SlotRowActions({ slot, onHistory, onBlockBooked, onDiscount, large }: Props) {
   const block = useBlockSlot();
   const unblock = useUnblockSlot();
   const busy = block.isPending || unblock.isPending;
@@ -64,6 +65,11 @@ export function SlotRowActions({ slot, onHistory, onBlockBooked, large }: Props)
       >
         <History className="h-3 w-3" /> History
       </Button>
+      {onDiscount && (
+        <Button variant="ghost" size="sm" className={size} onClick={onDiscount} disabled={busy}>
+          <Percent className="h-3 w-3" /> {slot.discountPercent ? "Edit discount" : "Discount"}
+        </Button>
+      )}
       {slot.booking && (
         <Button variant="ghost" size="sm" className={size} asChild>
           <Link href={`/dashboard/bookings/${slot.booking.id}`}><Eye className="h-3 w-3" /> View</Link>

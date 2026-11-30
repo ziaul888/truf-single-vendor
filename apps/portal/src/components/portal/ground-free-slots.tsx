@@ -1,5 +1,7 @@
 "use client";
 
+import { SlotPrice } from "@/components/slot-price";
+
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { PortalLink as Link } from "@/components/portal/turf-portal-scope";
@@ -104,7 +106,7 @@ export function GroundFreeSlots({ groundId }: { groundId: string }) {
                   <Check aria-hidden className={cn("size-3.5", !pressed && "invisible")} />
                   {time}{slot.isPeak && <span className={cn(!pressed && "text-accent")}> ★</span>}
                 </span>
-                <span className="text-[10px] opacity-75">{slotPriceLabel(slot.price)}</span>
+                <span className="text-[10px] opacity-75"><SlotPrice slot={slot} formatPrice={slotPriceLabel} /></span>
               </button>
             </li>
           );

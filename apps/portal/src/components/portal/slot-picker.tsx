@@ -1,5 +1,7 @@
 "use client";
 
+import { SlotPrice } from "@/components/slot-price";
+
 import { turfPortalPath, turfPortalApiPrefix } from "@/lib/turf-portal-path";
 import { useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useMemo, useRef, useState } from "react";
@@ -205,7 +207,7 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
         <div className="hidden space-y-3 rounded-b-2xl border-t bg-muted/25 px-4 py-4 @sm:px-5 lg:block">
           {selected.length > 0 && (
             <div className="space-y-1.5 text-sm">
-              {selected.map((slot) => <Row key={slotStartTime(slot)} label={slotClockLabel(slot)} value={takaLabel(slot.price)} />)}
+              {selected.map((slot) => <Row key={slotStartTime(slot)} label={slotClockLabel(slot)} value={<SlotPrice slot={slot} formatPrice={takaLabel} />} />)}
               <Row label="Subtotal" value={takaLabel(subtotal)} />
               {serviceFee != null ? (
                 <>
@@ -308,7 +310,7 @@ function HourGrid({
               {available && isPeak && (
                 <><Zap className={cn("size-3 shrink-0", !isSelected && "text-primary")} aria-hidden /><span className="sr-only">Peak rate</span></>
               )}
-              {available ? takaLabel(slot.price) : "Unavailable"}
+              {available ? <SlotPrice slot={slot} formatPrice={takaLabel} /> : "Unavailable"}
             </span>
           </button>
         );
@@ -345,7 +347,7 @@ function MobileContinueBar({
   );
 }
 
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+function Row({ label, value, bold }: { label: string; value: React.ReactNode; bold?: boolean }) {
   return (
     <div className={cn("flex justify-between", bold && "border-t pt-2 text-base font-bold")}>
       <span className={bold ? "" : "text-muted-foreground"}>{label}</span>

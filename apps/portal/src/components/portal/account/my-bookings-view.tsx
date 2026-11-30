@@ -16,8 +16,6 @@ import type { CustomerBooking } from "@/types/booking";
 import { isUnderReview } from "@/components/portal/confirmation/confirmation-state";
 import { customerBookingsKey, useCustomerSession, useCustomerSignOut } from "./use-customer-session";
 import { CustomerSignInLink } from "./customer-sign-in-dialog";
-import { BrowserPushAlerts } from "@/components/browser-push-alerts";
-import { turfPortalApiPrefix } from "@/lib/turf-portal-path";
 
 type Scope = "upcoming" | "past";
 const PAGE_SIZE = 10;
@@ -32,7 +30,6 @@ const STATUS: Record<CustomerBooking["status"], { label: string; cls: string }> 
 
 /** Signed in: every booking made with this phone. Signed out: sign in, or use the email link. */
 export function MyBookingsView() {
-  const slug = useTurfPortal()?.slug;
   const session = useCustomerSession();
   const signOut = useCustomerSignOut();
   const [scope, setScope] = useState<Scope>("upcoming");
@@ -61,13 +58,6 @@ export function MyBookingsView() {
           </button>
         </div>
       </div>
-
-      {session.data.customerId && session.data.phone && (
-        <div className="mt-6">
-          <BrowserPushAlerts path={`/api/v1${turfPortalApiPrefix(slug)}/customer/push`} customerId={session.data.customerId}
-            description="Get booking updates and payment reminders on this device." />
-        </div>
-      )}
 
       <div role="tablist" className="mt-6 inline-flex rounded-lg border p-1">
         {(["upcoming", "past"] as const).map((s) => (

@@ -1,5 +1,7 @@
 "use client";
 
+import { SlotPrice } from "@/components/slot-price";
+
 import { fromMinorUnits } from "@/lib/ground-format";
 import { slotStartTime, slotTimeLabel } from "@/lib/slot-format";
 import type { PublicSlot } from "@/types/slot";
@@ -25,7 +27,7 @@ export function CheckoutTotals({ slots }: { slots: PublicSlot[] }) {
   return (
     <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">
       {slots.map((s) => (
-        <Line key={`${s.startHour}:${s.startMinute ?? s.startTime}`} label={`${slotTimeLabel(s)}${s.isPeak ? " (peak)" : ""}`} value={takaLabel(s.price)} />
+        <Line key={`${s.startHour}:${s.startMinute ?? s.startTime}`} label={`${slotTimeLabel(s)}${s.isPeak ? " (peak)" : ""}`} value={<SlotPrice slot={s} formatPrice={takaLabel} />} />
       ))}
       <Line label="Service fee" value={fee} />
       <Line label="Total" value={total} bold />
@@ -42,7 +44,7 @@ export function CheckoutTotals({ slots }: { slots: PublicSlot[] }) {
   );
 }
 
-function Line({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+function Line({ label, value, bold }: { label: string; value: React.ReactNode; bold?: boolean }) {
   return (
     <div className={`flex justify-between ${bold ? "border-t pt-2 text-base font-bold" : ""}`}>
       <span className={bold ? "" : "text-muted-foreground"}>{label}</span>

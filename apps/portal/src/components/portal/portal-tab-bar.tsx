@@ -30,26 +30,26 @@ export function PortalTabBar({ bookHref }: { bookHref: string }) {
     <nav
       data-portal-tabs
       aria-label="Main"
-      className="portal-safe-x fixed inset-x-0 bottom-0 z-30 select-none border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 select-none border-t border-sidebar-border bg-sidebar pr-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(0.5rem,env(safe-area-inset-left))] text-sidebar-foreground md:hidden"
     >
-      <ul className="grid h-(--portal-tabs-height) grid-cols-4">
+      <ul className="mx-auto grid h-(--portal-tabs-height) max-w-md grid-cols-4 gap-2 py-1">
         {tabs.map(({ href, label, Icon, active, bookingAction, signIn }) => {
           const TabLink = signIn ? CustomerSignInLink : Link;
           return (
-            <li key={label}>
+            <li key={label} className="min-w-0">
               <TabLink
                 href={href}
                 data-football-kick={bookingAction}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl text-center text-xs font-medium active:bg-sidebar-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-                  active && "font-bold text-accent",
+                  "no-press flex h-full min-h-11 flex-col items-center justify-center gap-1 rounded-xl text-center text-[11px] leading-none font-semibold motion-safe:transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                  active
+                    ? "bg-accent/18 text-accent ring-1 ring-accent/25 ring-inset hover:bg-accent/24 active:bg-accent/30"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground active:bg-sidebar-foreground/15",
                 )}
               >
-                <span className={cn("grid h-6 w-10 place-items-center rounded-full", active && "bg-accent/15")}>
-                  <Icon aria-hidden className="size-5" strokeWidth={active ? 2.5 : 2} />
-                </span>
-                {label}
+                <Icon aria-hidden className="size-5 shrink-0" strokeWidth={active ? 2.5 : 2} />
+                <span className="text-balance">{label}</span>
               </TabLink>
             </li>
           );
@@ -66,7 +66,7 @@ function useTabs(pathname: string, bookHref: string): Tab[] {
   const accountHref = session ? "/account" : signInHref;
   return [
     { href: "/", label: "Home", Icon: House, active: pathname === "/" },
-    { href: bookHref, label: "Book", Icon: Trophy, active: pathname.startsWith("/grounds"), bookingAction: true },
+    { href: bookHref, label: "Book", Icon: Trophy, active: pathname.startsWith("/grounds") || pathname === "/checkout", bookingAction: true },
     { href: "/my-bookings", label: "My bookings", Icon: CalendarDays, active: pathname.startsWith("/my-bookings") || pathname.startsWith("/confirmation") },
     { href: accountHref, label: "Account", Icon: UserRound, active: pathname.startsWith("/account"), signIn: !session },
   ];

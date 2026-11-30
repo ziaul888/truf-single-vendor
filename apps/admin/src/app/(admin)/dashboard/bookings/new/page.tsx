@@ -155,6 +155,12 @@ export default function AddBookingPage() {
       else { setValue("slotIds", []); refetchSlots(); }
       return;
     }
+    if (failure.code === "SLOT_PRICE_CHANGED") {
+      if (repeat) await preview.refetch();
+      else await pruneSelection();
+      toast.error("Slot prices changed. Review the updated charges before creating the booking.");
+      return;
+    }
     if (failure.code === "NOTHING_TO_BOOK") {
       preview.refetch();
       toast.error("None of these dates are free any more. Change the days, time or dates.");
@@ -169,14 +175,19 @@ export default function AddBookingPage() {
 
   async function submitSeries(data: AddBookingFormData) {
     const input = toSeriesInput(data, knownCustomer);
-    if (!input) return;
+    if (!input || !seriesPreview || !previewSettled) return;
+    const prices = seriesPreview.dates.flatMap(({ slotId, price, available }) =>
+      available && slotId !== null && price !== null ? [{ id: slotId, price }] : [],
+    );
     try {
-      const series = await createSeries.mutateAsync(input);
+      const series = await createSeries.mutateAsync({
+        ...input, acceptedPrice: { slots: prices, total: seriesPreview.total },
+      });
       const first = [...series.bookings].sort((a, b) => a.date.localeCompare(b.date))[0];
       toast.success(`Repeat booking created: ${series.bookings.length} ${series.bookings.length === 1 ? "date" : "dates"} booked`);
       router.push(first ? `/dashboard/bookings/${first.id}` : "/dashboard/bookings");
     } catch (err) {
-      handleApiError(err);
+      await handleApiError(err);
     }
   }
 
@@ -193,11 +204,15 @@ export default function AddBookingPage() {
     }
     if (data.repeat) return submitSeries(data);
     try {
-      const booking = await createBooking.mutateAsync(toCreateInput(data, selectedSlots.map((s) => s.id), knownCustomer));
+      const prices = selectedSlots.map(({ id, priceMinor }) => ({ id, price: priceMinor }));
+      const booking = await createBooking.mutateAsync({
+        ...toCreateInput(data, prices.map(({ id }) => id), knownCustomer),
+        acceptedPrice: { slots: prices, total: prices.reduce((sum, slot) => sum + slot.price, 0) },
+      });
       toast.success(`Booking ${booking.bookingNumber} created`);
       router.push(`/dashboard/bookings/${booking.id}`);
     } catch (err) {
-      handleApiError(err);
+      await handleApiError(err);
     }
   }
 

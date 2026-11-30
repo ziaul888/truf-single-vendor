@@ -6,6 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { BLOCK_REASON_LABEL, durationLabel, slotPriceLabel, slotTimeLabel } from "@/lib/slot-format";
 import type { SlotStatus } from "@/types/slot";
+import { SlotPrice } from "@/components/slot-price";
+import { canDiscountSlot } from "./slot-discount-dialog";
 import { SlotRowActions } from "./slot-row-actions";
 
 export const STATUS_CLS: Record<SlotStatus, string> = {
@@ -56,11 +58,12 @@ interface SlotCardListProps {
   onToggle: (id: string, on: boolean) => void;
   onHistory: (slot: Slot) => void;
   onBlockBooked: (slot: Slot) => void;
+  onDiscount?: (slots: Slot[]) => void;
   readOnly?: boolean;
 }
 
 /** The slots table as stacked cards for phones, where Block / Unblock would sit off-screen. */
-export function SlotCardList({ slots, selected, showGround, onToggle, onHistory, onBlockBooked, readOnly = false }: SlotCardListProps) {
+export function SlotCardList({ slots, selected, showGround, onToggle, onHistory, onBlockBooked, onDiscount, readOnly = false }: SlotCardListProps) {
   if (slots.length === 0) return <p className="py-12 text-center text-sm text-muted-foreground">No slots found for this filter.</p>;
 
   return (
@@ -83,13 +86,13 @@ export function SlotCardList({ slots, selected, showGround, onToggle, onHistory,
                 <SlotStatusPill slot={slot} />
               </div>
               <p className="text-xs text-muted-foreground">
-                {showGround && <>{slot.groundName} · </>}{durationLabel(slot.durationMinutes)} · {slotPriceLabel(slot.price)}
+                {showGround && <>{slot.groundName} · </>}{durationLabel(slot.durationMinutes)} · <SlotPrice slot={slot} formatPrice={slotPriceLabel} showPercent />
                 {slot.booking && <> · <Link href={`/dashboard/bookings/${slot.booking.id}`} className="font-mono text-primary hover:underline">#{slot.booking.bookingNumber}</Link></>}
               </p>
               {(slot.booking?.customerName || slot.status === "held") && <div className="mt-0.5"><SlotCustomer slot={slot} /></div>}
             </div>
           </div>
-          {!readOnly && <SlotRowActions slot={slot} onHistory={onHistory} onBlockBooked={onBlockBooked} large />}
+          {!readOnly && <SlotRowActions slot={slot} onHistory={onHistory} onBlockBooked={onBlockBooked} onDiscount={onDiscount && canDiscountSlot(slot) ? () => onDiscount([slot]) : undefined} large />}
         </li>
       ))}
     </ul>

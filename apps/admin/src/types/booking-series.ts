@@ -1,7 +1,7 @@
 // Repeat bookings (a booking series) as turf-api returns them.
 // Money is in the smallest currency unit; dates are venue-local "YYYY-MM-DD", months "YYYY-MM".
 
-import type { BookingStatus, OfflineMethod } from "@/types/booking";
+import type { AcceptedSlotPrice, BookingStatus, OfflineMethod } from "@/types/booking";
 import type { Weekday } from "@/types/ground";
 import type { SlotMinutes } from "@/types/slot";
 
@@ -40,6 +40,7 @@ export interface SeriesPreview {
 }
 
 export interface CreateSeriesInput extends SeriesPatternInput {
+  acceptedPrice?: AcceptedSlotPrice;
   customer: { id?: string; name: string; phone: string; email?: string };
   notes?: string;
   payment:
