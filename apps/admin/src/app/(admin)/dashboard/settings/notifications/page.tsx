@@ -111,6 +111,7 @@ export default function NotificationsSettingsPage() {
       </form>
 
       <BrowserPushAlerts path={audience === "owner" ? "/api/v1/owner/admin/push" : "/api/v1/admin/push"}
+        dashboardUrl={audience === "owner" ? "https://admin-turforg.vercel.app/dashboard/settings/notifications" : undefined}
         description="Get alerts about new bookings, payment reviews, cancellations and refunds on this device." />
       {audience === "staff" && <><TestEmailBox configured={settings.email.configured} /><EmailLogTable /></>}
     </div>
