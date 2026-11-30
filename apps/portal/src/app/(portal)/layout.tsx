@@ -25,8 +25,8 @@ function portalManifest(slug?: string) {
   return slug ? `/manifest.webmanifest?turf=${encodeURIComponent(slug)}` : "/manifest.webmanifest";
 }
 
-/** The browser / status bar takes the header colour (the sidebar token is dark in every theme). */
-export const viewport: Viewport = { themeColor: "#110d0c" };
+/** The browser / status bar takes the Pitch (dark green) colour, matching the manifest. */
+export const viewport: Viewport = { themeColor: "#0b2612" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const slug = await getTurfPortalSlug();
@@ -53,7 +53,7 @@ export default async function PortalLayout({ children }: { children: React.React
       <FootballClickFeedback className={cn(
         "portal-shell flex min-h-dvh flex-col bg-background text-foreground",
         "[--portal-tabs-height:3.5rem] [--portal-action-height:4.5rem]",
-        "max-md:pb-[calc(var(--portal-tabs-height)+1px+env(safe-area-inset-bottom))]",
+        "max-lg:pb-[calc(var(--portal-tabs-height)+1px+env(safe-area-inset-bottom))]",
         "max-lg:has-[[data-mobile-cta]]:pb-[calc(var(--portal-action-height)+1px+env(safe-area-inset-bottom))]",
         "has-[[data-mobile-cta]]:[&_[data-portal-tabs]]:hidden",
       )}>
@@ -66,8 +66,10 @@ export default async function PortalLayout({ children }: { children: React.React
           <PwaInstallPrompt
             appName={venue.name}
             manifest={portalManifest(slug)}
-            paths={[homePath]}
-            className="bottom-[calc(var(--portal-tabs-height)+0.75rem+env(safe-area-inset-bottom))] md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            // Home, and after a booking is made — the confirmation page is the
+            // moment a customer most wants the app on their home screen.
+            paths={[homePath, turfPortalPath(slug, "/confirmation")]}
+            className="bottom-[calc(var(--portal-tabs-height)+0.75rem+env(safe-area-inset-bottom))] lg:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
           />
         </CustomerSignInProvider>
       </FootballClickFeedback>
@@ -115,7 +117,7 @@ function PortalHeader({ venue, bookHref }: { venue: PublicVenue; bookHref: strin
           >
             Book now
           </Link>
-          <MobileMenu phone={venue.phone} bookHref={bookHref} />
+          <MobileMenu phone={venue.phone} />
         </div>
       </div>
     </header>

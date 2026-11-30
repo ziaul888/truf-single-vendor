@@ -30,7 +30,7 @@ export function PortalTabBar({ bookHref }: { bookHref: string }) {
     <nav
       data-portal-tabs
       aria-label="Main"
-      className="portal-safe-x fixed inset-x-0 bottom-0 z-30 select-none border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground md:hidden"
+      className="portal-safe-x fixed inset-x-0 bottom-0 z-30 select-none border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground lg:hidden"
     >
       <ul className="grid h-(--portal-tabs-height) grid-cols-4">
         {tabs.map(({ href, label, Icon, active, bookingAction, signIn }) => {

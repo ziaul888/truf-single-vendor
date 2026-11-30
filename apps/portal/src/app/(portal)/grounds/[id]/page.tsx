@@ -70,7 +70,7 @@ export default async function GroundDetailPage({
       />
       <GroundDetailFrame
         breadcrumb={<Breadcrumb name={ground.name} single={grounds.length === 1} />}
-        gallery={ground.images?.length ? <Gallery images={ground.images} /> : undefined}
+        gallery={ground.images?.length ? <Gallery images={ground.images} name={ground.name} /> : undefined}
         heading={<Header ground={ground} location={location} overPhoto={!!ground.images?.length} />}
         picker={<SlotPicker ground={ground} initialDate={typeof date === "string" ? date : undefined} />}
         details={(
@@ -103,7 +103,7 @@ function Breadcrumb({ name, single }: { name: string; single: boolean }) {
   );
 }
 
-function Gallery({ images }: { images: string[] }) {
+function Gallery({ images, name }: { images: string[]; name: string }) {
   const [hero, ...rest] = images;
   if (!hero) return null;
   const thumbnails = rest.slice(0, 4);
@@ -118,7 +118,7 @@ function Gallery({ images }: { images: string[] }) {
       <div className="relative min-w-0">
         <FallbackImage
           src={hero}
-          alt=""
+          alt={`${name} — main photo`}
           fill
           priority
           sizes={hasThumbnails ? "(min-width: 1280px) 808px, (min-width: 768px) 67vw, 100vw" : "(min-width: 1280px) 1216px, 100vw"}
@@ -136,7 +136,7 @@ function Gallery({ images }: { images: string[] }) {
             const wide = thumbnails.length === 3 && index === 2;
             return (
               <div key={index} className={cn("relative min-h-0 min-w-0", wide && "col-span-2")}>
-                <FallbackImage src={src} alt="" fill sizes={twoColumns && !wide ? "(min-width: 1280px) 200px, 17vw" : "(min-width: 1280px) 400px, 33vw"} className="object-cover" />
+                <FallbackImage src={src} alt={`${name} — photo ${index + 2}`} fill sizes={twoColumns && !wide ? "(min-width: 1280px) 200px, 17vw" : "(min-width: 1280px) 400px, 33vw"} className="object-cover" />
               </div>
             );
           })}

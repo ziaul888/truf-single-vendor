@@ -31,6 +31,13 @@ export function FootballClickFeedback({ children, className }: { children: React
     }
     const direction = x < window.innerWidth / 2 ? 1 : -1;
     const lift = y < 76 ? 1 : -1;
+    // A short haptic tick on slot chips and primary CTAs (the elements carrying
+    // data-football-kick). Guarded: desktops and browsers without vibration ignore it.
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      // Vibration is best-effort feedback; never break the tap.
+    }
     setKick((previous) => ({
       id: (previous?.id ?? 0) + 1,
       x,

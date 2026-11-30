@@ -10,7 +10,7 @@ import { formatSlotsParam, slotCountLabel, slotPriceLabel, slotStartTime } from 
 import { cn } from "@/lib/utils";
 import type { PublicSlot } from "@/types/slot";
 
-type SlotsByGround = Record<string, PublicSlot[]>;
+type SlotsByGround = Record<string, PublicSlot[] | null>;
 type Selection = { groundId: string; times: string[] };
 
 interface SearchSlots {
@@ -66,10 +66,13 @@ export function GroundFreeSlots({ groundId }: { groundId: string }) {
   const search = useContext(SearchSlotsContext);
   if (!search) throw new Error("GroundFreeSlots must be inside GroundSearchSelection");
 
-  const free = search.freeByGround[groundId] ?? [];
+  const free = search.freeByGround[groundId];
   const selected = search.selectedGround === groundId ? search.selectedSlots : [];
   const selectedTimes = new Set(selected.map(slotStartTime));
   const href = selected.length > 0 ? search.checkoutHref : undefined;
+
+  // A failed load is not "no slots": say so instead of the empty state.
+  if (free === null) return <p className="text-xs text-muted-foreground">Couldn’t load times for this date. Try again later.</p>;
 
   if (free.length === 0) return <p className="text-xs text-muted-foreground">No times available for online booking on this date.</p>;
 

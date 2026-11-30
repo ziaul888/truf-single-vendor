@@ -8,9 +8,10 @@
 }
 
 @media (width < 64rem) {
+  /* Pages slide up a touch as they fade in, like a native screen push. */
   @keyframes portal-fade-in {
-    from { opacity: 0.85; }
-    to { opacity: 1; }
+    from { opacity: 0.85; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
   }
 
   .portal-shell .page-enter {
@@ -29,13 +30,31 @@
   }
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse) and (width >= 48rem) {
   .portal-sign-in-dialog {
     --signin-top-inset: max(0.75rem, env(safe-area-inset-top));
     --signin-bottom-inset: max(0.75rem, env(safe-area-inset-bottom));
     --signin-height: var(--signin-viewport-height, 100dvh);
     top: calc(var(--signin-viewport-top, 0px) + (var(--signin-height) + var(--signin-top-inset) - var(--signin-bottom-inset)) / 2);
     max-height: calc(var(--signin-height) - var(--signin-top-inset) - var(--signin-bottom-inset));
+    scroll-padding-block: 1rem;
+  }
+}
+
+/* Phones: the sign-in dialog is a bottom sheet, docked to the visual viewport's
+   bottom edge so the keyboard pushes it up instead of covering it. */
+@media (hover: none) and (pointer: coarse) and (width < 48rem) {
+  .portal-sign-in-dialog {
+    --signin-height: var(--signin-viewport-height, 100dvh);
+    top: auto;
+    bottom: calc(100dvh - var(--signin-viewport-top, 0px) - var(--signin-height));
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    transform: none;
+    border-radius: 1rem 1rem 0 0;
+    max-height: calc(var(--signin-height) - max(0.75rem, env(safe-area-inset-top)) - max(0.75rem, env(safe-area-inset-bottom)));
     scroll-padding-block: 1rem;
   }
 }

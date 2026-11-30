@@ -31,10 +31,13 @@ export default async function CheckoutPage({
   const legacyTime = hourNum != null && hourNum < 24 ? [clockTime(hourNum, minute === "30" ? 30 : 0)] : [];
   const requestedTimes = slotsParam !== undefined ? parseSlotsParam(slotsParam) : legacyTime;
   // The slot prices come from turf-api (peak hours included), so the portal doesn't calculate them.
-  const daySlots = ground && date ? await getPublicSlots(ground.id, date, slug) : [];
+  // A null load is an API failure, not "no slots": don't mistake it for the slots being taken.
+  const daySlotsResult = ground && date ? await getPublicSlots(ground.id, date, slug) : [];
+  const slotsFailed = daySlotsResult === null;
+  const daySlots = daySlotsResult ?? [];
   const slots = requestedTimes.flatMap((time) => daySlots.find((s) => slotStartTime(s) === time) ?? []);
   // Any slot missing or taken makes the whole booking unavailable.
-  const unavailable = !!ground && requestedTimes.length > 0 && (slots.length !== requestedTimes.length || slots.some((s) => !s.available));
+  const unavailable = !slotsFailed && !!ground && requestedTimes.length > 0 && (slots.length !== requestedTimes.length || slots.some((s) => !s.available));
 
   return (
     <div className={checkoutPageClass}>
@@ -51,9 +54,16 @@ export default async function CheckoutPage({
           </p>
         )}
 
+        {slotsFailed && ground && (
+          <p role="alert" className="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            Couldn’t load booking times. Check your connection and try again, or{" "}
+            <Link href={`/grounds/${ground.id}`} className="font-semibold underline">pick another time</Link>.
+          </p>
+        )}
+
         {ground && <CompactSummary ground={ground} date={date} slots={slots} />}
 
-        {ground && date && slots.length > 0 && !unavailable ? (
+        {ground && date && slots.length > 0 && !unavailable && !slotsFailed ? (
           <CheckoutForm
             groundId={ground.id}
             date={date}
@@ -61,7 +71,7 @@ export default async function CheckoutPage({
             initialMethod={CHECKOUT_METHODS.find((m) => m === method)}
           />
         ) : (
-          !unavailable && (
+          !unavailable && !slotsFailed && (
             <p className="mt-8 rounded-2xl border bg-card p-6 text-sm text-muted-foreground">
               No slot selected. <Link className="underline" href="/grounds">Pick a ground</Link> first.
             </p>

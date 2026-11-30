@@ -32,7 +32,8 @@ export function CheckoutTotals({ slots }: { slots: PublicSlot[] }) {
       {options && depositPercent !== null && (
         <p className="text-xs text-muted-foreground">
           With booking money, send {takaLabel(cashDepositAmount(slotsSubtotal(slots) + options.serviceFee, depositPercent))} ({depositPercent}%)
-          booking money by bKash / Nagad when you book. {(options.balanceDueHours ?? 0) > 0
+          booking money by bKash / Nagad when you book. The deposit is {depositPercent}% of the total including the service fee.
+          {(options.balanceDueHours ?? 0) > 0
             ? `The balance is due ${options.balanceDueHours} hours before the first slot.`
             : "Pay the rest in cash at the venue."}
         </p>
