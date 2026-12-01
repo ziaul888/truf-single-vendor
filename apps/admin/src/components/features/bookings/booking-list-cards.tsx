@@ -6,28 +6,19 @@ import { Button } from "@/components/ui/button";
 import { hasGroundChoice, useGrounds } from "@/hooks/useGrounds";
 import { formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
 import { formatBookingSlots } from "@/lib/booking-slots";
-import { cn } from "@/lib/utils";
 import type { Booking } from "@/types/booking";
-import { Phone, UserX, XCircle, CalendarDays, Plus } from "lucide-react";
-import { PAYMENT_STATUS_LABEL, canMarkNoShow, hasBookingMoney, isCancellable, paymentStatusVariant } from "./booking-status-helpers";
+import { CalendarDays, Phone, Plus } from "lucide-react";
+import {
+  BOOKING_STATUS_LABEL, PAYMENT_STATUS_LABEL, bookingStatusVariant, hasBookingMoney, paymentStatusVariant,
+} from "./booking-status-helpers";
 import { BookingPaidDue } from "./booking-paid-due";
-import { StatusCell } from "./booking-status-cell";
 import { PayAtVenueBadge } from "./pay-at-venue-badge";
 import { RefundBadge } from "./refund-badge";
 import { RepeatBadge } from "./repeat-badge";
 import { WalletBadge } from "./wallet-payment-info";
 
-const ACTION_BTN = "h-11 shrink-0 gap-1 px-2 text-xs [&_svg]:size-3.5";
-const DANGER_BTN = "text-destructive hover:bg-destructive/10 hover:text-destructive";
-
-interface BookingListCardsProps {
-  bookings: Booking[];
-  onCancel: (b: Booking) => void;
-  onNoShow: (b: Booking) => void;
-}
-
 /** The bookings table as stacked cards for phones, where its ten columns would scroll sideways. */
-export function BookingListCards({ bookings, onCancel, onNoShow }: BookingListCardsProps) {
+export function BookingListCards({ bookings }: { bookings: Booking[] }) {
   const { data: grounds } = useGrounds();
   const showGround = hasGroundChoice(grounds);
 
@@ -46,13 +37,13 @@ export function BookingListCards({ bookings, onCancel, onNoShow }: BookingListCa
   return (
     <ul className="divide-y">
       {bookings.map((b) => (
-        <BookingListCard key={b.id} booking={b} showGround={showGround} onCancel={onCancel} onNoShow={onNoShow} />
+        <BookingListCard key={b.id} booking={b} showGround={showGround} />
       ))}
     </ul>
   );
 }
 
-function BookingListCard({ booking: b, showGround, onCancel, onNoShow }: Omit<BookingListCardsProps, "bookings"> & {
+function BookingListCard({ booking: b, showGround }: {
   booking: Booking;
   showGround: boolean;
 }) {
@@ -81,25 +72,11 @@ function BookingListCard({ booking: b, showGround, onCancel, onNoShow }: Omit<Bo
         {b.refund && <RefundBadge refund={b.refund} />}
         {b.walletPayment && <WalletBadge payment={b.walletPayment} bookingMoney={hasBookingMoney(b)} />}
       </div>
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t pt-1.5">
-        <StatusCell
-          booking={b}
-          onCancel={onCancel}
-          triggerClassName="w-fit shrink-0 gap-1.5 rounded-lg px-2.5 text-xs font-medium [&>svg]:size-3.5"
-        />
-        <Button variant="outline" size="sm" className={ACTION_BTN} asChild>
-          <Link href={`/dashboard/bookings/${b.id}`}>View</Link>
+      <div className="flex items-center justify-between gap-2 border-t pt-1.5">
+        <Badge variant={bookingStatusVariant(b.status)}>{BOOKING_STATUS_LABEL[b.status]}</Badge>
+        <Button variant="outline" size="sm" className="min-h-11 shrink-0" asChild>
+          <Link href={`/dashboard/bookings/${b.id}`}>View details</Link>
         </Button>
-        {isCancellable(b) && (
-          <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onCancel(b)}>
-            <XCircle aria-hidden />Cancel
-          </Button>
-        )}
-        {canMarkNoShow(b) && (
-          <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onNoShow(b)}>
-            <UserX aria-hidden />No-show
-          </Button>
-        )}
       </div>
     </li>
   );

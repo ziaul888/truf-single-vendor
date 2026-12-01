@@ -14,11 +14,9 @@ import {
  * Inline status: there is no generic status update, so "Confirmed" calls confirm
  * and "Cancelled" opens the cancel dialog (which asks about the refund).
  */
-export function StatusCell({ booking, onCancel, triggerClassName = "h-7 w-32 text-xs" }: {
+export function StatusCell({ booking, onCancel }: {
   booking: Booking;
   onCancel: (b: Booking) => void;
-  /** The phone card list fits the trigger to its label. */
-  triggerClassName?: string;
 }) {
   const confirm = useConfirmBooking();
   const statusLabel = BOOKING_STATUS_LABEL[booking.status];
@@ -44,7 +42,7 @@ export function StatusCell({ booking, onCancel, triggerClassName = "h-7 w-32 tex
 
   return (
     <Select value={booking.status} onValueChange={handleChange} disabled={confirm.isPending}>
-      <SelectTrigger className={triggerClassName} aria-label={`Booking status: ${statusLabel}`}>
+      <SelectTrigger className="h-7 w-32 text-xs" aria-label={`Booking status: ${statusLabel}`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

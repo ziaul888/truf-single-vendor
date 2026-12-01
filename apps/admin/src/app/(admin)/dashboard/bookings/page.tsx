@@ -111,7 +111,7 @@ function BookingsView() {
           ) : (
             <>
               <div className="md:hidden">
-                <BookingListCards bookings={data?.data ?? []} onCancel={setCancelTarget} onNoShow={setNoShowTarget} />
+                <BookingListCards bookings={data?.data ?? []} />
               </div>
               <div className="scrollbar-thin hidden overflow-x-auto md:block">
                 <Table className="min-w-[960px]">
