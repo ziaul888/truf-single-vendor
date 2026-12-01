@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { DialogTrigger } from "@radix-ui/react-dialog";
+import { Menu } from "lucide-react";
+import type { MouseEventHandler } from "react";
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { sectionTitle } from "@/components/section-title";
@@ -11,17 +14,28 @@ import type { DashboardAudience } from "@/hooks/useMe";
 export function Topbar({
   title,
   audience = "staff",
+  onMenuTriggerClick,
 }: {
   title?: string;
   audience?: DashboardAudience;
+  onMenuTriggerClick: MouseEventHandler<HTMLButtonElement>;
 }) {
   const { data: me } = useMe(audience);
   const pathname = usePathname();
 
-  // Below lg the header clears the iOS status bar (full-screen app) and names the current section;
-  // the More tab in the bottom bar opens the menu sheet.
   return (
     <header className="bg-card flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b px-4 pt-[env(safe-area-inset-top)] max-lg:pl-[max(1rem,env(safe-area-inset-left))] max-lg:pr-[max(1rem,env(safe-area-inset-right))] sm:gap-4 md:px-6 lg:h-[calc(4rem+env(safe-area-inset-top))]">
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          data-admin-menu-trigger
+          aria-label="Open admin menu"
+          onClick={onMenuTriggerClick}
+          className="no-press hidden size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Menu className="size-5" aria-hidden />
+        </button>
+      </DialogTrigger>
       <div className="flex min-w-0 flex-1 items-center gap-3 sm:flex-none sm:shrink-0">
         <p className="text-foreground truncate text-base font-semibold lg:hidden">
           {sectionTitle(pathname)}

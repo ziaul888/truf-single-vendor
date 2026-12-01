@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { Topbar } from "@/components/topbar";
@@ -27,6 +27,7 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const { data: me } = useMe(audience);
   useScrollRestoration(mainRef);
   const tenant = me && "tenant" in me ? me.tenant : undefined;
@@ -41,22 +42,26 @@ export function DashboardShell({
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  function rememberMenuTrigger(event: MouseEvent<HTMLButtonElement>) {
+    menuTriggerRef.current = event.currentTarget;
+  }
+
   return (
     <DashboardAudienceProvider audience={audience}>
       <DashboardAccent endpoint={appearanceEndpoint} id={tenant?.status === "suspended" ? undefined : tenant?.id} />
       <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         {/* The tab bar steps aside while a page shows its own MobileActionBar. */}
-        <div className={cn("bg-background flex h-dvh overflow-hidden has-[[data-mobile-action-bar]]:[&_[data-tab-bar]]:hidden", styles.shell)}>
+        <div className={cn("bg-background flex h-dvh overflow-hidden", styles.shell)}>
           <div className="hidden lg:block">
             <Sidebar collapsed={collapsed} onCollapse={setCollapsed} audience={audience} />
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <Topbar audience={audience} />
+            <Topbar audience={audience} onMenuTriggerClick={rememberMenuTrigger} />
             <main ref={mainRef} className={cn("relative flex-1 overflow-y-auto py-4 md:py-6", styles.content)}>
               {audience === "owner" ? <TenantDashboardContent>{children}</TenantDashboardContent> : children}
             </main>
-            <AdminTabBar moreOpen={mobileOpen} />
+            <AdminTabBar moreOpen={mobileOpen} onMenuTriggerClick={rememberMenuTrigger} />
           </div>
         </div>
 
@@ -64,13 +69,16 @@ export function DashboardShell({
           <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 lg:hidden" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-0 bottom-0 z-50 outline-none lg:hidden"
+            className="bg-card fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top)))] flex-col rounded-t-3xl border-t pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] outline-none lg:hidden"
+            onCloseAutoFocus={(event) => {
+              const trigger = menuTriggerRef.current;
+              if (trigger?.getClientRects().length) {
+                event.preventDefault();
+                trigger.focus();
+              }
+            }}
           >
-            <Dialog.Title className="sr-only">More</Dialog.Title>
-            <div className="rounded-t-3xl border-t bg-card px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-muted-foreground/30" />
-              <AdminMoreSheet audience={audience} />
-            </div>
+            <AdminMoreSheet audience={audience} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

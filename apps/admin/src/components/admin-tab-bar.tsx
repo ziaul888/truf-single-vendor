@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, Clock, Ellipsis, House, Users } from "lucide-react";
 import { DialogTrigger } from "@radix-ui/react-dialog";
 import type { LucideIcon } from "lucide-react";
+import type { MouseEventHandler } from "react";
 import { useDashboardAttention } from "@/hooks/useDashboard";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +67,13 @@ function TabLink({
  * the bottom sheet; it also reads active on section pages without their own tab
  * (Grounds, Staff, Reports, Settings, Profile). Hidden on lg+.
  */
-export function AdminTabBar({ moreOpen }: { moreOpen: boolean }) {
+export function AdminTabBar({
+  moreOpen,
+  onMenuTriggerClick,
+}: {
+  moreOpen: boolean;
+  onMenuTriggerClick: MouseEventHandler<HTMLButtonElement>;
+}) {
   const pathname = usePathname().replace(/^\/admin(?=\/|$)/, "/dashboard");
   const { data: attention } = useDashboardAttention();
   const tab = activeTab(pathname);
@@ -93,7 +100,7 @@ export function AdminTabBar({ moreOpen }: { moreOpen: boolean }) {
         <DialogTrigger asChild>
           <button
             type="button"
-            aria-expanded={moreOpen}
+            onClick={onMenuTriggerClick}
             className={tabClass(moreOpen || tab === null)}
           >
             <span className="grid size-7 place-items-center">

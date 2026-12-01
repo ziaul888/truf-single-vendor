@@ -24,6 +24,14 @@
 }
 
 @media (width < 64rem) {
+  .shell:has([data-mobile-action-bar]) [data-tab-bar] {
+    display: none;
+  }
+
+  .shell:has([data-mobile-action-bar]) [data-admin-menu-trigger] {
+    display: grid;
+  }
+
   .content {
     overflow-wrap: anywhere;
   }
