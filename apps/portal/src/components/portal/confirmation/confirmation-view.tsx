@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell } from "lucide-react";
 import { useTurfPortal } from "@/components/portal/turf-portal-scope";
-import { PortalLink as Link } from "@/components/portal/turf-portal-scope";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ConfirmationSkeleton } from "@/components/portal/loading/confirmation-skeleton";
 import { clearPaymentReturn, getPublicBooking, paidBeforeLeaving, PortalApiError } from "@/lib/portal-bookings";
@@ -125,12 +123,6 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
           </p>
         )}
       </BookingDetailsCard>
-      {/* After a booking, offer booking-update notifications once. The signed link
-          carries no customer session, so enrolment itself lives in My bookings —
-          this card just points there, and stays dismissed for this booking. */}
-      {["reserved", "verifying", "confirmed", "unpaid"].includes(state) && (
-        <PostBookingPushNudge bookingId={booking.id} />
-      )}
       {/* Primary actions pinned to a sticky bottom bar instead of mid-page buttons only.
           The balance form stays in the card above — it is a form, not a single action. */}
       {(showPayNow || cancelControl) && (
@@ -142,45 +134,5 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
         </PortalBottomAction>
       )}
     </ConfirmationFrame>
-  );
-}
-
-function PostBookingPushNudge({ bookingId }: { bookingId: string }) {
-  const storageKey = `turfops:push-nudge:${bookingId}`;
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(storageKey) === "1";
-    } catch {
-      return false;
-    }
-  });
-  if (dismissed) return null;
-  function dismiss() {
-    try {
-      localStorage.setItem(storageKey, "1");
-    } catch {
-      // Keep it dismissed for this visit even when browser storage is unavailable.
-    }
-    setDismissed(true);
-  }
-  return (
-    <section aria-label="Booking updates" className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
-      <div className="min-w-0 flex-1 basis-48">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Bell aria-hidden className="size-4 shrink-0" /> Get booking updates
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Turn on browser notifications to hear when your booking is confirmed and when a payment is due.
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <button type="button" onClick={dismiss} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
-          Not now
-        </button>
-        <Link href="/my-bookings" onClick={dismiss} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
-          Enable notifications
-        </Link>
-      </div>
-    </section>
   );
 }
