@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useRecordPayment } from "@/hooks/useBookings";
 import { applyApiErrors, toApiFailure } from "@/lib/api-error";
 import { fromMinorUnits, toMinorUnits } from "@/lib/ground-format";
@@ -64,7 +65,7 @@ export function CollectDueDialog({ due, onClose }: { due: DuePayment; onClose: (
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
+      <ResponsiveDialogContent className="md:max-w-sm">
         <DialogHeader>
           <DialogTitle>Collect due payment</DialogTitle>
           <DialogDescription>
@@ -95,13 +96,13 @@ export function CollectDueDialog({ due, onClose }: { due: DuePayment; onClose: (
             {errors.note && <p className="text-xs text-destructive">{errors.note.message}</p>}
           </div>
         </form>
-        <DialogFooter>
+        <DialogFooter className={sheetFooterClassName}>
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="collect-due-form" disabled={record.isPending}>
             {record.isPending ? "Saving…" : "Record payment"}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

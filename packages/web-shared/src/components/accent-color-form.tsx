@@ -3,6 +3,7 @@
 import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
+import { Loader2, RotateCcw, Save } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -110,13 +111,23 @@ export function AccentColorForm({
           {toApiFailure(save.error).error}
         </p>
       )}
-      <div className={cn(endpoint.scope === "platform" && "flex justify-end border-t pt-4")}>
+      <div className={cn("flex flex-wrap gap-2", endpoint.scope === "platform" ? "justify-end border-t pt-4" : "sm:justify-end")}>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          disabled={!changed || save.isPending}
+          onClick={() => setDraft(null)}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" /> Discard
+        </Button>
         <Button
           type="submit"
           className={cn("min-h-11", endpoint.scope === "platform" && "w-full sm:w-auto")}
           disabled={invalid || !changed || save.isPending}
         >
-          {save.isPending ? "Saving…" : "Save color"}
+          {save.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+          {save.isPending ? "Saving…" : "Save changes"}
         </Button>
       </div>
     </form>

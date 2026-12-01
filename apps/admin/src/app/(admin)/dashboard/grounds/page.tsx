@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { GroundCard } from "@/components/features/grounds/ground-card";
 import { GroundTable } from "@/components/features/grounds/ground-table";
+import { StatCard } from "@/components/features/dashboard/stat-card";
 import { useGrounds, useToggleGroundStatus, type Ground } from "@/hooks/useGrounds";
 import { useMe } from "@/hooks/useMe";
 import { useDashboardAudience } from "@/components/dashboard-audience";
@@ -25,31 +26,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type { ElementType } from "react";
-
-function StatCard({ icon: Icon, label, value, iconClass, bgClass }: {
-  icon: ElementType; label: string; value: string | number;
-  iconClass: string; bgClass: string;
-}) {
-  return (
-    <Card className="transition-shadow hover:shadow-md">
-      <CardContent className="flex items-center gap-4 py-5">
-        <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", bgClass)}>
-          <Icon className={cn("h-5 w-5", iconClass)} />
-        </div>
-        <div className="min-w-0">
-          <div className="text-2xl font-bold tabular-nums leading-tight">{value}</div>
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 const SKELETON_WIDTHS = ["w-32", "w-20", "w-48", "w-40"] as const;
 
 export default function GroundsPage() {
-  const { data: grounds, isLoading, isError } = useGrounds();
+  const { data: grounds, isLoading, isError, isFetching, refetch } = useGrounds();
   const { data: stats } = useDashboardStats();
   const bookedToday = stats?.bookingsTodayByGround.reduce((sum, b) => sum + b.bookings, 0);
   const toggle = useToggleGroundStatus();
@@ -111,10 +92,10 @@ export default function GroundsPage() {
 
       {/* Stats row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={MapPin}        label="Total Grounds"   value={isLoading ? "—" : total}        iconClass="text-primary"              bgClass="bg-primary/10" />
-        <StatCard icon={CheckCircle2}  label="Active"          value={isLoading ? "—" : active}       iconClass="text-green-600 dark:text-green-400"  bgClass="bg-green-100 dark:bg-green-900/30" />
-        <StatCard icon={XCircle}       label="Inactive"        value={isLoading ? "—" : inactive}     iconClass="text-destructive"          bgClass="bg-destructive/10" />
-        <StatCard icon={CalendarDays}  label="Booked Today"    value={bookedToday ?? "—"}  iconClass="text-blue-600 dark:text-blue-400"    bgClass="bg-blue-100 dark:bg-blue-900/30" />
+        <StatCard icon={MapPin}        title="Total Grounds"   value={isLoading ? "—" : String(total)}        valueClassName="text-primary"              loading={isLoading} />
+        <StatCard icon={CheckCircle2}  title="Active"          value={isLoading ? "—" : String(active)}       valueClassName="text-green-600 dark:text-green-400"  loading={isLoading} />
+        <StatCard icon={XCircle}       title="Inactive"        value={isLoading ? "—" : String(inactive)}     valueClassName="text-destructive"          loading={isLoading} />
+        <StatCard icon={CalendarDays}  title="Booked Today"    value={bookedToday == null ? "—" : String(bookedToday)}  valueClassName="text-blue-600 dark:text-blue-400"    loading={isLoading} />
       </div>
 
       {/* Filters + view toggle */}
@@ -216,6 +197,7 @@ export default function GroundsPage() {
           <AlertCircle className="mx-auto mb-3 h-10 w-10 text-destructive" />
           <p className="font-semibold text-destructive">Failed to load grounds</p>
           <p className="mt-1 text-sm text-muted-foreground">Please refresh the page or try again later.</p>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()} className="mt-4">Try again</Button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border-2 border-dashed bg-muted/20 p-12 text-center">

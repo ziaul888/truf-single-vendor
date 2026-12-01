@@ -35,10 +35,14 @@ export function StatCard({
   trendLabel = "vs yesterday",
   loading,
   note,
+  hero,
+  valueClassName,
+  className,
 }: {
   title: string;
   value: string;
-  icon: React.ElementType;
+  /** Optional: cards without an icon render the title on its own line. */
+  icon?: React.ElementType;
   /** % change; null shows "New" (nothing to compare against). */
   trend?: number | null;
   /** Shown after the %, e.g. "vs last week". */
@@ -46,12 +50,18 @@ export function StatCard({
   loading?: boolean;
   /** A small line under the value, e.g. "2 no-shows". */
   note?: string;
+  /** Hero card: the value is larger on phones (desktop size unchanged). */
+  hero?: boolean;
+  /** Extra classes on the value, e.g. a status colour. */
+  valueClassName?: string;
+  /** Extra classes on the card, e.g. grid spans. */
+  className?: string;
 }) {
   return (
-    <Card className="min-w-0">
+    <Card className={cn("min-w-0", className)}>
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
         <CardTitle className="text-sm font-medium leading-tight text-muted-foreground">{title}</CardTitle>
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+        {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />}
       </CardHeader>
       <CardContent className="space-y-1 p-4 pt-0 sm:p-6 sm:pt-0">
         {loading ? (
@@ -61,7 +71,7 @@ export function StatCard({
           </>
         ) : (
           <>
-            <div className="truncate text-xl font-bold sm:text-2xl">{value}</div>
+            <div className={cn("truncate font-bold", hero ? "text-3xl sm:text-2xl" : "text-xl sm:text-2xl", valueClassName)}>{value}</div>
             {trend !== undefined && <Trend value={trend} label={trendLabel} />}
             {note && <p className="text-xs text-muted-foreground">{note}</p>}
           </>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { Slot } from "@/hooks/useSlots";
+import { SearchX } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { BLOCK_REASON_LABEL, durationLabel, slotPriceLabel, slotTimeLabel } from "@/lib/slot-format";
@@ -64,7 +65,14 @@ interface SlotCardListProps {
 
 /** The slots table as stacked cards for phones, where Block / Unblock would sit off-screen. */
 export function SlotCardList({ slots, selected, showGround, onToggle, onHistory, onBlockBooked, onDiscount, readOnly = false }: SlotCardListProps) {
-  if (slots.length === 0) return <p className="py-12 text-center text-sm text-muted-foreground">No slots found for this filter.</p>;
+  if (slots.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
+        <SearchX className="h-8 w-8 opacity-30" />
+        <p className="text-sm">No slots found for this filter.</p>
+      </div>
+    );
+  }
 
   return (
     <ul className="divide-y">

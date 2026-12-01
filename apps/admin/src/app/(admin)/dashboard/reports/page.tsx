@@ -8,6 +8,7 @@ import { TrendingUp, CalendarDays, FileText, Banknote, CheckCircle, Receipt } fr
 import { periodFor, useReportSummary, useRevenueSeries, type DateRange } from "@/hooks/useReports";
 import { StatCard } from "@/components/features/dashboard/stat-card";
 import { RevenueTrendChart } from "@/components/features/reports/report-charts";
+import { ReportErrorAlert } from "@/components/features/reports/report-error-alert";
 import { ReportHeader } from "@/components/features/reports/report-header";
 import { slotPriceLabel } from "@/lib/slot-format";
 
@@ -46,10 +47,19 @@ export default function ReportsPage() {
   const summary = useReportSummary(period);
   const revenue = useRevenueSeries(period);
   const s = summary.data;
+  const hasError = summary.isError || revenue.isError;
+  const retrying = summary.isFetching || revenue.isFetching;
 
   return (
     <div className="space-y-6">
       <ReportHeader title="Reports" subtitle="How the business is doing" range={range} period={period} onRange={setRange} />
+
+      {hasError && (
+        <ReportErrorAlert
+          retrying={retrying}
+          onRetry={() => { void summary.refetch(); void revenue.refetch(); }}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard title="Sales" value={s ? slotPriceLabel(s.revenue) : "—"} icon={Banknote}
@@ -68,7 +78,7 @@ export default function ReportsPage() {
           <CardTitle className="text-base font-medium">Sales Trend</CardTitle>
         </CardHeader>
         <CardContent>
-          <RevenueTrendChart data={revenue.data?.points} loading={revenue.isLoading} />
+          <RevenueTrendChart data={revenue.data?.points} loading={revenue.isLoading} error={revenue.isError} />
         </CardContent>
       </Card>
 

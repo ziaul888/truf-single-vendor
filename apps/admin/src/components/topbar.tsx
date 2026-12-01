@@ -19,7 +19,7 @@ export function Topbar({
   const pathname = usePathname();
 
   // Below lg the header clears the iOS status bar (full-screen app) and names the current section;
-  // the Menu tab in the bottom bar opens the drawer.
+  // the More tab in the bottom bar opens the menu sheet.
   return (
     <header className="bg-card flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b px-4 pt-[env(safe-area-inset-top)] max-lg:pl-[max(1rem,env(safe-area-inset-left))] max-lg:pr-[max(1rem,env(safe-area-inset-right))] sm:gap-4 md:px-6 lg:h-[calc(4rem+env(safe-area-inset-top))]">
       <div className="flex min-w-0 flex-1 items-center gap-3 sm:flex-none sm:shrink-0">

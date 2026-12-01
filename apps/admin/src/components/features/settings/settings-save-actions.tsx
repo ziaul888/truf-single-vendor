@@ -32,7 +32,7 @@ export function SettingsSaveBar({ visible, children }: { visible: boolean; child
   return (
     <div
       data-settings-save-bar
-      className="sticky bottom-0 z-10 -ml-(--dashboard-left) -mr-(--dashboard-right) grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 border-t bg-card py-3 pl-(--dashboard-left) pr-(--dashboard-right) lg:hidden [&>button]:h-auto [&>button]:min-h-11 [&>button]:px-2 [&>button]:whitespace-normal [&>button:only-child]:col-span-2 [&_svg]:mr-0"
+      className="sticky bottom-0 z-10 -ml-(--dashboard-left) -mr-(--dashboard-right) grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 border-t bg-card pt-3 pr-(--dashboard-right) pb-[calc(0.75rem+var(--dashboard-bottom))] pl-(--dashboard-left) lg:hidden [&>button]:h-auto [&>button]:min-h-12 [&>button]:px-2 [&>button]:whitespace-normal [&>button:only-child]:col-span-2 [&_svg]:mr-0"
     >
       {children}
     </div>

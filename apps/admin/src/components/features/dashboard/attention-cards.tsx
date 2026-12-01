@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   ArrowRight,
   CalendarCheck,
-  CheckCircle2,
   CreditCard,
   Undo2,
   Wallet,
@@ -94,84 +93,88 @@ export function AttentionCards({ showRefundList }: { showRefundList: boolean }) 
     });
   }
   const pending = items.filter((item) => item.count > 0);
+  const hasLive = data.startingSoon.count > 0 || data.payingNow.count > 0;
+
+  // Nothing waiting: render nothing at all (no "You're up to date" card).
+  // The live starting-soon / in-checkout strip is still useful on its own.
+  if (pending.length === 0) {
+    if (!hasLive) return null;
+    return <LiveStrip data={data} standalone />;
+  }
 
   return (
     <Card>
-      {pending.length > 0 ? (
-        <>
-          <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
-            <CardTitle className="text-base">Needs your attention</CardTitle>
-          </CardHeader>
-          <CardContent className="px-2 pt-0 pb-2 sm:px-3 sm:pb-3">
-            <ul className="divide-border/60 divide-y">
-              {pending.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-18 items-center gap-3 rounded-lg px-2 py-3 focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    <span
-                      className={cn(
-                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-                        item.urgent
-                          ? "bg-destructive/10 text-destructive"
-                          : "bg-warning/10 text-foreground"
-                      )}
-                    >
-                      <item.icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">{item.label}</span>
-                      <span className="text-muted-foreground mt-0.5 block text-xs">
-                        {item.description}
-                      </span>
-                    </span>
-                    <span
-                      className={cn(
-                        "bg-muted shrink-0 rounded-md px-2 py-1 text-sm font-semibold tabular-nums",
-                        item.urgent && "bg-destructive/10 text-destructive"
-                      )}
-                    >
-                      {item.count}
-                    </span>
-                    <ArrowRight className="text-muted-foreground h-4 w-4 shrink-0" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </>
-      ) : (
-        <div className="flex items-center gap-3 p-4 sm:p-5">
-          <CheckCircle2 className="text-success h-5 w-5 shrink-0" />
-          <div>
-            <p className="text-sm font-medium">No payment or confirmation tasks</p>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              You&apos;re up to date on confirmations, collections, and refunds.
-            </p>
-          </div>
-        </div>
-      )}
+      <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
+        <CardTitle className="text-base">Needs your attention</CardTitle>
+      </CardHeader>
+      <CardContent className="px-2 pt-0 pb-2 sm:px-3 sm:pb-3">
+        <ul className="divide-border/60 divide-y">
+          {pending.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-18 items-center gap-3 rounded-lg px-2 py-3 focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <span
+                  className={cn(
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                    item.urgent
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-warning/10 text-foreground"
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{item.label}</span>
+                  <span className="text-muted-foreground mt-0.5 block text-xs">
+                    {item.description}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "bg-muted shrink-0 rounded-md px-2 py-1 text-sm font-semibold tabular-nums",
+                    item.urgent && "bg-destructive/10 text-destructive"
+                  )}
+                >
+                  {item.count}
+                </span>
+                <ArrowRight className="text-muted-foreground h-4 w-4 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
 
-      {(data.startingSoon.count > 0 || data.payingNow.count > 0) && (
-        <div className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 border-t px-4 py-3 text-xs sm:px-5">
-          {data.startingSoon.count > 0 && (
-            <Link
-              href="#upcoming"
-              className="hover:text-foreground flex min-h-8 items-center gap-1.5 hover:underline"
-            >
-              <AlarmClock className="h-3.5 w-3.5" />
-              {data.startingSoon.count} starting in the next {data.startingSoon.withinMinutes} min
-            </Link>
-          )}
-          {data.payingNow.count > 0 && (
-            <span className="flex min-h-8 items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5" />
-              {data.payingNow.count} in card checkout
-            </span>
-          )}
-        </div>
-      )}
+      {hasLive && <LiveStrip data={data} />}
     </Card>
+  );
+}
+
+/** Bookings starting soon / in card checkout — a slim strip, with or without the card around it. */
+function LiveStrip({ data, standalone }: { data: DashboardAttention; standalone?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-xs",
+        standalone ? "rounded-lg border px-4 py-3 sm:px-5" : "border-t px-4 py-3 sm:px-5"
+      )}
+    >
+      {data.startingSoon.count > 0 && (
+        <Link
+          href="#upcoming"
+          className="hover:text-foreground flex min-h-8 items-center gap-1.5 hover:underline"
+        >
+          <AlarmClock className="h-3.5 w-3.5" />
+          {data.startingSoon.count} starting in the next {data.startingSoon.withinMinutes} min
+        </Link>
+      )}
+      {data.payingNow.count > 0 && (
+        <span className="flex min-h-8 items-center gap-1.5">
+          <CreditCard className="h-3.5 w-3.5" />
+          {data.payingNow.count} in card checkout
+        </span>
+      )}
+    </div>
   );
 }

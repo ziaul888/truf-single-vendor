@@ -8,12 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useBookingDetail } from "@/hooks/useBookings";
 import { toApiFailure } from "@/lib/api-error";
-import { ArrowLeft, CheckCircle2, SearchX } from "lucide-react";
+import { ArrowLeft, SearchX } from "lucide-react";
 import {
-  BOOKING_STATUS_LABEL, bookingStatusVariant, canMarkNoShow, isAwaitingCardPayment, isAwaitingWalletVerification, isCancellable,
+  BOOKING_STATUS_LABEL, bookingStatusVariant, canMarkNoShow, isAwaitingCardPayment, isCancellable,
 } from "@/components/features/bookings/booking-status-helpers";
+import { cn } from "@/lib/utils";
 import { BookingDetailSidebar } from "@/components/features/bookings/booking-detail-sidebar";
-import { BookingDetailActionBar, detailActions } from "@/components/features/bookings/booking-detail-action-bar";
+import { BookingDetailActionBar, detailActionLabel, detailActionVariant, detailActions } from "@/components/features/bookings/booking-detail-action-bar";
 import {
   BookingCustomerCard, BookingInfoCard, BookingPaymentCard,
 } from "@/components/features/bookings/booking-detail-cards";
@@ -103,11 +104,17 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
           </div>
         }
       >
-        {canConfirm && (
-          <Button className="hidden bg-green-600 text-white hover:bg-green-700 lg:inline-flex" onClick={() => setDialog("confirm")}>
-            <CheckCircle2 /> {isAwaitingWalletVerification(booking) ? booking.cancelRequestedAt ? "Verify and cancel" : booking.balanceUnderReview ? "Verify balance" : "Verify" : "Confirm"}
+        {/* Desktop: the main actions live here (phones use the sticky bar below). */}
+        {barActions.map((a) => (
+          <Button
+            key={a}
+            variant={detailActionVariant(a)}
+            className={cn("hidden lg:inline-flex", a === "confirm" && "bg-green-600 text-white hover:bg-green-700")}
+            onClick={() => setDialog(a)}
+          >
+            {detailActionLabel(a, booking)}
           </Button>
-        )}
+        ))}
       </DashboardPageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -119,13 +126,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
           <BookingPaymentCard booking={booking} />
         </div>
 
-        <BookingDetailSidebar
-          booking={booking}
-          onCancelClick={() => setDialog("cancel")}
-          onCollectClick={() => setDialog("collect")}
-          onNoShowClick={() => setDialog("noShow")}
-          onUndoNoShowClick={() => setDialog("undoNoShow")}
-        />
+        <BookingDetailSidebar booking={booking} />
       </div>
 
       <BookingDetailActionBar booking={booking} actions={barActions} onAction={setDialog} />

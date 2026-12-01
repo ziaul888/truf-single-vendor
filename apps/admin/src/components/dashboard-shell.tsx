@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { Topbar } from "@/components/topbar";
 import { AdminTabBar } from "@/components/admin-tab-bar";
+import { AdminMoreSheet } from "@/components/admin-more-sheet";
 import { useMe, type DashboardAudience } from "@/hooks/useMe";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { DashboardAudienceProvider } from "@/components/dashboard-audience";
@@ -55,7 +56,7 @@ export function DashboardShell({
             <main ref={mainRef} className={cn("relative flex-1 overflow-y-auto py-4 md:py-6", styles.content)}>
               {audience === "owner" ? <TenantDashboardContent>{children}</TenantDashboardContent> : children}
             </main>
-            <AdminTabBar menuOpen={mobileOpen} />
+            <AdminTabBar moreOpen={mobileOpen} />
           </div>
         </div>
 
@@ -63,16 +64,13 @@ export function DashboardShell({
           <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 lg:hidden" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 outline-none lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 outline-none lg:hidden"
           >
-            <Dialog.Title className="sr-only">Admin navigation menu</Dialog.Title>
-            <Sidebar
-              collapsed={false}
-              onCollapse={setCollapsed}
-              drawer
-              audience={audience}
-              onClose={() => setMobileOpen(false)}
-            />
+            <Dialog.Title className="sr-only">More</Dialog.Title>
+            <div className="rounded-t-3xl border-t bg-card px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-muted-foreground/30" />
+              <AdminMoreSheet audience={audience} />
+            </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

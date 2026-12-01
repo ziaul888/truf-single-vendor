@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUpDown, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -41,14 +41,17 @@ export function CustomersTable({
   customers,
   sort,
   onSort,
+  onAdd,
 }: {
   customers: Customer[];
   sort: CustomerSort;
   onSort: (field: CustomerSort) => void;
+  /** Opens the add-customer drawer from the empty state. */
+  onAdd?: () => void;
 }) {
   return (
     <>
-      <div className="md:hidden"><CustomersList customers={customers} /></div>
+      <div className="md:hidden"><CustomersList customers={customers} onAdd={onAdd} /></div>
       <div className="hidden md:block">
         <Table>
           <TableHeader>
@@ -68,7 +71,19 @@ export function CustomersTable({
           </TableHeader>
           <TableBody>
             {customers.length === 0 ? (
-              <TableRow><TableCell colSpan={8} className="py-12 text-center text-muted-foreground">No customers found.</TableCell></TableRow>
+              <TableRow>
+                <TableCell colSpan={8} className="py-12 text-center">
+                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                    <Users className="h-8 w-8 opacity-30" />
+                    <p className="text-sm">No customers found.</p>
+                    {onAdd && (
+                      <Button variant="outline" size="sm" onClick={onAdd} className="mt-1">
+                        <UserPlus className="h-4 w-4" /> Add customer
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : (
               customers.map((c) => (
                 <TableRow key={c.id}>

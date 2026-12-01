@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useRecordPayment } from "@/hooks/useBookings";
 import { applyApiErrors, toApiFailure } from "@/lib/api-error";
 import { fromMinorUnits, toMinorUnits } from "@/lib/ground-format";
@@ -44,11 +45,11 @@ interface CollectPaymentDialogProps {
 export function CollectPaymentDialog({ booking, open, onOpenChange }: CollectPaymentDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         {open && (isAwaitingWalletVerification(booking)
           ? <UnderReview onClose={() => onOpenChange(false)} />
           : <CollectPaymentForm booking={booking} onClose={() => onOpenChange(false)} />)}
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -121,7 +122,7 @@ function CollectPaymentForm({ booking, onClose }: { booking: Booking; onClose: (
         </div>
       </div>
 
-      <DialogFooter>
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={record.isPending}>{record.isPending ? "Recording…" : "Record Payment"}</Button>
       </DialogFooter>
@@ -139,7 +140,7 @@ function UnderReview({ onClose }: { onClose: () => void }) {
           The customer sent a bKash / Nagad payment for this booking. Verify or reject it on Confirm Bookings before collecting anything.
         </DialogDescription>
       </DialogHeader>
-      <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Close</Button></DialogFooter>
+      <DialogFooter className={sheetFooterClassName}><Button type="button" variant="outline" onClick={onClose}>Close</Button></DialogFooter>
     </>
   );
 }

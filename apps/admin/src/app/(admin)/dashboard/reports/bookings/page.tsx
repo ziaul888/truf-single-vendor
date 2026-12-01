@@ -6,6 +6,7 @@ import { CalendarDays, CheckCircle, XCircle, Gauge } from "lucide-react";
 import { periodFor, useBookingSeries, useGroundReport, useReportSummary, type DateRange } from "@/hooks/useReports";
 import { StatCard } from "@/components/features/dashboard/stat-card";
 import { BookingStatusPieChart, BookingTrendsChart } from "@/components/features/reports/report-charts";
+import { ReportErrorAlert } from "@/components/features/reports/report-error-alert";
 import { ReportHeader } from "@/components/features/reports/report-header";
 import { GroundReportTable } from "@/components/features/reports/ground-report-table";
 
@@ -18,6 +19,8 @@ export default function BookingsReportPage() {
   const series = useBookingSeries(period);
   const grounds = useGroundReport(period);
   const s = summary.data;
+  const hasError = summary.isError || series.isError || grounds.isError;
+  const retrying = summary.isFetching || series.isFetching || grounds.isFetching;
 
   // Venue-wide utilization: all hours booked over all hours open.
   const hours = grounds.data?.reduce((t, g) => ({ booked: t.booked + g.hoursBooked, open: t.open + g.hoursAvailable }), { booked: 0, open: 0 });
@@ -26,6 +29,13 @@ export default function BookingsReportPage() {
   return (
     <div className="space-y-6">
       <ReportHeader title="Bookings Report" subtitle="Counted by the day each slot is played" range={range} period={period} onRange={setRange} />
+
+      {hasError && (
+        <ReportErrorAlert
+          retrying={retrying}
+          onRetry={() => { void summary.refetch(); void series.refetch(); void grounds.refetch(); }}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard title="Bookings" value={s ? String(s.bookings) : "—"} icon={CalendarDays}
@@ -43,7 +53,7 @@ export default function BookingsReportPage() {
             <CardTitle className="text-base font-medium">Booking Trends Over Time</CardTitle>
           </CardHeader>
           <CardContent>
-            <BookingTrendsChart data={series.data?.points} loading={series.isLoading} />
+            <BookingTrendsChart data={series.data?.points} loading={series.isLoading} error={series.isError} />
           </CardContent>
         </Card>
         <Card className="min-w-0 lg:col-span-2">
@@ -51,7 +61,7 @@ export default function BookingsReportPage() {
             <CardTitle className="text-base font-medium">Status Breakdown</CardTitle>
           </CardHeader>
           <CardContent>
-            <BookingStatusPieChart counts={s?.statusCounts} loading={summary.isLoading} />
+            <BookingStatusPieChart counts={s?.statusCounts} loading={summary.isLoading} error={summary.isError} />
           </CardContent>
         </Card>
       </div>
@@ -61,7 +71,7 @@ export default function BookingsReportPage() {
           <CardTitle className="text-base font-medium">Ground Utilization</CardTitle>
         </CardHeader>
         <CardContent>
-          <GroundReportTable data={grounds.data} loading={grounds.isLoading} mode="utilization" />
+          <GroundReportTable data={grounds.data} loading={grounds.isLoading} error={grounds.isError} mode="utilization" />
           <p className="mt-3 text-xs text-muted-foreground">Hours booked out of hours open, leaving out blocked slots and closures.</p>
         </CardContent>
       </Card>

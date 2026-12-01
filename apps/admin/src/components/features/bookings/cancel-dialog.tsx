@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useCancelBooking } from "@/hooks/useBookings";
 import { toApiFailure } from "@/lib/api-error";
 import { formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
@@ -40,9 +41,9 @@ interface CancelDialogProps {
 export function CancelDialog({ booking, open, onOpenChange, mode = "cancel" }: CancelDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         {booking && <CancelForm key={booking.id} booking={booking} mode={mode} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -130,7 +131,7 @@ function CancelForm({ booking, mode, onClose }: { booking: Booking; mode: "cance
         ))}
       </div>
 
-      <DialogFooter>
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" onClick={onClose}>
           {mode === "decline" ? "Keep Pending" : "Keep Booking"}
         </Button>

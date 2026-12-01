@@ -32,7 +32,34 @@ export function CustomerBookingHistory({
         {bookings.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No bookings yet.</p>
         ) : (
-          <Table className="min-w-[740px]">
+          <>
+            <ul className="divide-y md:hidden">
+              {bookings.map((b) => (
+                <li key={b.id}>
+                  <Link
+                    href={`/dashboard/bookings/${b.id}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0 text-sm">
+                      <p className="font-medium">{formatDate(b.slot.date)} · {formatBookingSlots(b)}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {b.ground.name} · #{b.bookingNumber}
+                      </p>
+                      <p className="mt-1.5 flex flex-wrap gap-1">
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize", PAY_CLS[b.paymentStatus])}>
+                          {b.paymentStatus}
+                        </span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize", BK_CLS[b.status])}>
+                          {BOOKING_STATUS_LABEL[b.status]}
+                        </span>
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-medium whitespace-nowrap">{slotPriceLabel(b.total)}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Table className="hidden min-w-[740px] md:table">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead className="text-xs">Booking</TableHead>
@@ -67,7 +94,8 @@ export function CustomerBookingHistory({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+            </Table>
+          </>
         )}
       </CardContent>
     </Card>

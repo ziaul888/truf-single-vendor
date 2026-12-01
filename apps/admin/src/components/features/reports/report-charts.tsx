@@ -54,9 +54,18 @@ function EmptyChart({ text = "No data for this period." }: { text?: string }) {
   return <p className="py-10 text-center text-sm text-muted-foreground">{text}</p>;
 }
 
+function ErrorChart() {
+  return (
+    <p role="alert" className="py-10 text-center text-sm text-destructive">
+      Couldn&apos;t load this chart.
+    </p>
+  );
+}
+
 /** Revenue bars with bookings as a line; points follow the API's groupBy (day, week or month). */
-export function RevenueTrendChart({ data, loading }: { data?: RevenuePoint[]; loading?: boolean }) {
+export function RevenueTrendChart({ data, loading, error }: { data?: RevenuePoint[]; loading?: boolean; error?: boolean }) {
   if (loading) return <ChartSkeleton />;
+  if (error) return <ErrorChart />;
   if (!data?.length) return <EmptyChart />;
   return (
     <ResponsiveContainer width="100%" height={280}>
@@ -74,9 +83,10 @@ export function RevenueTrendChart({ data, loading }: { data?: RevenuePoint[]; lo
   );
 }
 
-export function RevenueByGroundChart({ data, loading }: { data?: GroundReport[]; loading?: boolean }) {
+export function RevenueByGroundChart({ data, loading, error }: { data?: GroundReport[]; loading?: boolean; error?: boolean }) {
   const narrow = useNarrow();
   if (loading) return <ChartSkeleton />;
+  if (error) return <ErrorChart />;
   if (!data?.length) return <EmptyChart />;
   return (
     <ResponsiveContainer width="100%" height={Math.max(200, data.length * 48)}>
@@ -92,8 +102,9 @@ export function RevenueByGroundChart({ data, loading }: { data?: GroundReport[];
   );
 }
 
-export function BookingTrendsChart({ data, loading }: { data?: BookingPoint[]; loading?: boolean }) {
+export function BookingTrendsChart({ data, loading, error }: { data?: BookingPoint[]; loading?: boolean; error?: boolean }) {
   if (loading) return <ChartSkeleton />;
+  if (error) return <ErrorChart />;
   if (!data?.length) return <EmptyChart />;
   return (
     <ResponsiveContainer width="100%" height={280}>
@@ -121,9 +132,10 @@ export function BookingTrendsChart({ data, loading }: { data?: BookingPoint[]; l
 }
 
 /** Pie of `statusCounts` from the summary; empty statuses are left out. */
-export function BookingStatusPieChart({ counts, loading }: { counts?: Record<BookingStatus, number>; loading?: boolean }) {
+export function BookingStatusPieChart({ counts, loading, error }: { counts?: Record<BookingStatus, number>; loading?: boolean; error?: boolean }) {
   const narrow = useNarrow();
   if (loading) return <ChartSkeleton height={240} />;
+  if (error) return <ErrorChart />;
   const data = (Object.keys(STATUS_COLORS) as BookingStatus[])
     .map((k) => ({ key: k, name: STATUS_NAME[k], value: counts?.[k] ?? 0 }))
     .filter((d) => d.value > 0);

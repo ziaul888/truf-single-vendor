@@ -10,18 +10,14 @@ import { useResendConfirmation } from "@/hooks/useBookings";
 import { toApiFailure } from "@/lib/api-error";
 import { formatEventTime } from "@/lib/slot-format";
 import type { BookingDetail } from "@/types/booking";
-import { Banknote, ExternalLink, History, Layers, Mail, MapPin, Undo2, UserX, Users, XCircle } from "lucide-react";
+import { ExternalLink, History, Layers, Mail, MapPin, Users } from "lucide-react";
 import { toast } from "sonner";
 import {
-  EVENT_DOT_CLASS, EVENT_LABEL, canCollectPayment, isAwaitingWalletVerification, canMarkNoShow, eventDetailLabel, isCancellable,
+  EVENT_DOT_CLASS, EVENT_LABEL, eventDetailLabel,
 } from "./booking-status-helpers";
 
 interface BookingDetailSidebarProps {
   booking: BookingDetail;
-  onCancelClick: () => void;
-  onCollectClick: () => void;
-  onNoShowClick: () => void;
-  onUndoNoShowClick: () => void;
 }
 
 function GroundCard({ groundId, fallbackName }: { groundId: string; fallbackName: string }) {
@@ -98,13 +94,9 @@ function ActivityCard({ events }: { events: BookingDetail["events"] }) {
   );
 }
 
-export function BookingDetailSidebar({
-  booking, onCancelClick, onCollectClick, onNoShowClick, onUndoNoShowClick,
-}: BookingDetailSidebarProps) {
+export function BookingDetailSidebar({ booking }: BookingDetailSidebarProps) {
   const resend = useResendConfirmation();
   const canSendEmail = useDashboardAudience() === "staff";
-  // Not while a bKash / Nagad payment is waiting to be verified: verify or reject it first.
-  const canCollect = canCollectPayment(booking);
 
   function handleResend() {
     resend.mutate(booking.id, {
@@ -121,6 +113,8 @@ export function BookingDetailSidebar({
       <GroundCard groundId={booking.ground.id} fallbackName={booking.ground.name} />
       <ActivityCard events={booking.events} />
 
+      {/* Only the actions that exist nowhere else: Collect/Cancel/No-show live in the
+          header on desktop and in the sticky bar on phones. */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -128,11 +122,6 @@ export function BookingDetailSidebar({
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {canCollect && (
-            <Button variant="outline" className="w-full justify-start gap-2" onClick={onCollectClick}>
-              <Banknote className="h-4 w-4" />Collect Payment
-            </Button>
-          )}
           {/* No email on the booking: nothing to resend to (the API says 409 NO_EMAIL). */}
           {canSendEmail && booking.status === "confirmed" && booking.contact.email && (
             <Button variant="outline" className="w-full justify-start gap-2" onClick={handleResend} disabled={resend.isPending}>
@@ -144,21 +133,6 @@ export function BookingDetailSidebar({
               <ExternalLink className="h-4 w-4" />View Customer History
             </Link>
           </Button>
-          {booking.status === "no_show" && (
-            <Button variant="outline" className="w-full justify-start gap-2" onClick={onUndoNoShowClick}>
-              <Undo2 className="h-4 w-4" />Undo No-show
-            </Button>
-          )}
-          {canMarkNoShow(booking) && (
-            <Button variant="outline" className="w-full justify-start gap-2 text-destructive hover:text-destructive" onClick={onNoShowClick}>
-              <UserX className="h-4 w-4" />Mark No-show
-            </Button>
-          )}
-          {isCancellable(booking) && (
-            <Button variant="destructive" className="w-full justify-start gap-2" onClick={onCancelClick}>
-              <XCircle className="h-4 w-4" />{isAwaitingWalletVerification(booking) ? "Reject payment" : booking.paid > 0 ? "Cancel & Refund" : "Cancel Booking"}
-            </Button>
-          )}
         </CardContent>
       </Card>
     </div>

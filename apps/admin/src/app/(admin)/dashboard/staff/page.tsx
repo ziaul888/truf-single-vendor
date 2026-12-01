@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import {
-  ChevronLeft, ChevronRight, Loader2, Search, ShieldCheck, UserPlus, Users,
+  Loader2, Search, ShieldCheck, UserPlus, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { UsersEmptyState, UsersTable } from "@/components/features/users/users-table";
+import { PaginationControls } from "@/components/features/pagination-controls";
 import { UserFormSheet } from "@/components/features/users/user-form-sheet";
 import { ResetPasswordDialog } from "@/components/features/users/reset-password-dialog";
 import { useMe } from "@/hooks/useMe";
@@ -91,7 +92,13 @@ function StaffManager({ currentUserId }: { currentUserId: string }) {
         {users.isLoading ? (
           <CenteredSpinner />
         ) : users.isError ? (
-          <p className="px-6 py-16 text-center text-sm text-destructive">{toApiFailure(users.error).error}</p>
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 text-sm"
+          >
+            <p className="text-destructive">{toApiFailure(users.error).error}</p>
+            <Button variant="outline" size="sm" disabled={users.isFetching} onClick={() => void users.refetch()}>Try again</Button>
+          </div>
         ) : result && result.data.length > 0 ? (
           <UsersTable
             users={result.data}
@@ -106,14 +113,12 @@ function StaffManager({ currentUserId }: { currentUserId: string }) {
       </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
-          <span>Page {page} of {totalPages}</span>
-          <Button variant="outline" size="icon" className="h-8 w-8" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="icon" className="h-8 w-8" disabled={page >= totalPages} onClick={() => setPage(page + 1)} aria-label="Next page">
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+          <p>
+            Showing {result ? (result.total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1) : 0}–
+            {result ? Math.min(page * PAGE_SIZE, result.total) : 0} of {result?.total ?? 0} staff
+          </p>
+          <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
         </div>
       )}
 

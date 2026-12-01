@@ -41,7 +41,7 @@ function BookingsView() {
   const [noShowTarget, setNoShowTarget] = useState<Booking | null>(null);
   const search = useDebouncedValue(filters.search.trim(), 300);
 
-  const { data, isLoading, isError } = useBookings({
+  const { data, isLoading, isError, isFetching, refetch } = useBookings({
     search: search || undefined,
     status: filters.status === "all" ? undefined : filters.status,
     paymentStatus: filters.paymentStatus === "all" ? undefined : filters.paymentStatus,
@@ -101,7 +101,13 @@ function BookingsView() {
           {isLoading ? (
             <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded bg-muted" />)}</div>
           ) : isError ? (
-            <p className="text-sm text-destructive">Failed to load bookings.</p>
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+            >
+              <p>Failed to load bookings.</p>
+              <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
+            </div>
           ) : (
             <>
               <div className="md:hidden">
@@ -120,7 +126,17 @@ function BookingsView() {
                   </TableHeader>
                   <TableBody>
                     {table.getRowModel().rows.length === 0 ? (
-                      <TableRow><TableCell colSpan={columns.length} className="text-center text-muted-foreground">No bookings found.</TableCell></TableRow>
+                      <TableRow>
+                        <TableCell colSpan={columns.length} className="py-12 text-center">
+                          <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                            <CalendarDays className="h-8 w-8 opacity-30" />
+                            <p className="text-sm">No bookings found.</p>
+                            <Button variant="outline" size="sm" asChild className="mt-1">
+                              <Link href="/dashboard/bookings/new"><Plus /> Add booking</Link>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
                     ) : (
                       table.getRowModel().rows.map((row) => (
                         <TableRow key={row.id}>

@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { ConfirmDialog } from "@/components/features/confirm-dialog";
 import { useMarkNoShow, useUndoNoShow } from "@/hooks/useBookings";
 import { toApiFailure } from "@/lib/api-error";
@@ -41,9 +42,9 @@ interface NoShowDialogProps {
 export function NoShowDialog({ booking, open, onOpenChange }: NoShowDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         {booking && <NoShowFormBody key={booking.id} booking={booking} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -94,7 +95,7 @@ function NoShowFormBody({ booking, onClose }: { booking: NoShowTarget; onClose: 
         </div>
       </div>
 
-      <DialogFooter>
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" variant="destructive" disabled={markNoShow.isPending}>
           {markNoShow.isPending ? "Marking…" : "Confirm No-show"}
@@ -126,6 +127,7 @@ export function UndoNoShowDialog({ booking, open, onOpenChange }: {
   return (
     <ConfirmDialog
       open={open}
+      bottomSheet
       title="Undo no-show?"
       description={<>Booking <span className="font-mono">{booking.bookingNumber}</span> goes back to completed (or confirmed if the slot is still on), and any written-off due is owed again.</>}
       confirmLabel={undo.isPending ? "Undoing…" : "Undo No-show"}

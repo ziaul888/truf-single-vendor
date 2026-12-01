@@ -10,31 +10,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/features/confirm-dialog";
 import { ClosureFormSheet } from "@/components/features/slots/closure-form-sheet";
+import { ClosureCardList, CLOSURE_STATUS, closureDateRange, closureStatusOf } from "@/components/features/slots/closure-card-list";
 import { PaginationControls } from "@/components/features/pagination-controls";
 import { useClosures, useLiftClosure } from "@/hooks/useSlots";
 import { useGrounds } from "@/hooks/useGrounds";
 import { useMe } from "@/hooks/useMe";
 import { useDashboardAudience } from "@/components/dashboard-audience";
 import { toApiFailure } from "@/lib/api-error";
-import { BLOCK_REASON_LABEL, formatSlotDate, venueToday } from "@/lib/slot-format";
+import { venueToday, BLOCK_REASON_LABEL } from "@/lib/slot-format";
 import type { Closure } from "@/types/slot";
 
 const PAGE_SIZE = 10;
-
-type ClosureStatus = "upcoming" | "active" | "ended" | "lifted";
-
-const STATUS: Record<ClosureStatus, { label: string; cls: string }> = {
-  upcoming: { label: "Upcoming", cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" },
-  active:   { label: "Active",   cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  ended:    { label: "Ended",    cls: "bg-muted text-muted-foreground" },
-  lifted:   { label: "Lifted",   cls: "bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300" },
-};
-
-function statusOf(c: Closure, today: string): ClosureStatus {
-  if (c.liftedAt) return "lifted";
-  if (c.toDate < today) return "ended";
-  return c.fromDate > today ? "upcoming" : "active";
-}
 
 export default function ClosuresPage() {
   const [page, setPage] = useState(1);
@@ -42,7 +28,7 @@ export default function ClosuresPage() {
   const [lifting, setLifting] = useState<Closure | null>(null);
 
   const today = venueToday();
-  const { data, isLoading } = useClosures(page, PAGE_SIZE);
+  const { data, isLoading, isError, isFetching, refetch } = useClosures(page, PAGE_SIZE);
   const { data: grounds } = useGrounds();
   const { data: me } = useMe(useDashboardAudience());
   const lift = useLiftClosure();
@@ -52,8 +38,7 @@ export default function ClosuresPage() {
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
   const groundNames = (ids: string[]) =>
     ids.length === 0 ? "All grounds" : ids.map((id) => grounds?.find((g) => g.id === id)?.name ?? "Removed ground").join(", ");
-  const dateRange = (c: Closure) =>
-    c.fromDate === c.toDate ? formatSlotDate(c.fromDate) : `${formatSlotDate(c.fromDate)} – ${formatSlotDate(c.toDate)}`;
+  const dateRange = closureDateRange;
 
   function confirmLift() {
     if (!lifting) return;
@@ -79,6 +64,11 @@ export default function ClosuresPage() {
       <Card className="overflow-hidden">
         {isLoading ? (
           <div className="space-y-px p-4">{[...Array(4)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 py-16 text-center">
+            <p role="alert" className="text-sm text-destructive">Couldn&apos;t load closures.</p>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
+          </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center text-muted-foreground">
             <CalendarOff className="h-8 w-8 opacity-30" />
@@ -86,7 +76,12 @@ export default function ClosuresPage() {
             {isAdmin && <p className="text-xs">Use “Close venue” for holidays like Eid.</p>}
           </div>
         ) : (
-          <Table className="min-w-[900px]">
+          <>
+            <div className="md:hidden">
+              <ClosureCardList closures={rows} today={today} isAdmin={isAdmin} groundNames={groundNames}
+                liftBusy={lift.isPending} onLift={setLifting} />
+            </div>
+            <Table className="hidden min-w-[900px] md:table">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead>Dates</TableHead>
@@ -100,7 +95,7 @@ export default function ClosuresPage() {
             </TableHeader>
             <TableBody>
               {rows.map((c) => {
-                const status = statusOf(c, today);
+                const status = closureStatusOf(c, today);
                 return (
                   <TableRow key={c.id} className={cn(status === "lifted" && "opacity-60")}>
                     <TableCell className="whitespace-nowrap font-medium">{dateRange(c)}</TableCell>
@@ -111,7 +106,7 @@ export default function ClosuresPage() {
                     </TableCell>
                     <TableCell className="text-sm">{c.publicLabel ?? <span className="text-muted-foreground">Closed</span>}</TableCell>
                     <TableCell>
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS[status].cls)}>{STATUS[status].label}</span>
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", CLOSURE_STATUS[status].cls)}>{CLOSURE_STATUS[status].label}</span>
                       {c.liftedBy && <span className="mt-0.5 block text-[11px] text-muted-foreground">by {c.liftedBy.name}</span>}
                     </TableCell>
                     <TableCell className="text-sm">{c.createdBy?.name ?? "—"}</TableCell>
@@ -133,10 +128,14 @@ export default function ClosuresPage() {
                 );
               })}
             </TableBody>
-          </Table>
+            </Table>
+          </>
         )}
         {totalPages > 1 && (
-          <div className="flex items-center justify-end gap-1 border-t px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              Showing {(data?.total ?? 0) === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data?.total ?? 0)} of {data?.total ?? 0} closures
+            </p>
             <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
           </div>
         )}

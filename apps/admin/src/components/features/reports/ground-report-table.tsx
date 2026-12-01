@@ -8,6 +8,7 @@ import type { GroundReport } from "@/types/report";
 interface GroundReportTableProps {
   data?: GroundReport[];
   loading?: boolean;
+  error?: boolean;
   /** "revenue": share of revenue; "utilization": hours booked vs open. */
   mode: "revenue" | "utilization";
 }
@@ -15,8 +16,9 @@ interface GroundReportTableProps {
 const pct = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}%`);
 
 /** One row per ground, highest revenue first (the API's order). Names link to the ground. */
-export function GroundReportTable({ data, loading, mode }: GroundReportTableProps) {
+export function GroundReportTable({ data, loading, error, mode }: GroundReportTableProps) {
   if (loading) return <div className="space-y-2">{[...Array(4)].map((_, i) => <div key={i} className="h-10 animate-pulse rounded bg-muted" />)}</div>;
+  if (error) return <p role="alert" className="text-sm text-destructive">Couldn&apos;t load the ground breakdown.</p>;
   if (!data?.length) return <p className="text-sm text-muted-foreground">No grounds to show for this period.</p>;
 
   const totalRevenue = data.reduce((s, g) => s + g.revenue, 0);

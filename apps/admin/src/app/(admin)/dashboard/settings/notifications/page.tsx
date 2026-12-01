@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save, Undo2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BrowserPushAlerts } from "@/components/browser-push-alerts";
@@ -81,15 +81,7 @@ export default function NotificationsSettingsPage() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <SettingsPageHeader title={TITLE} description={DESCRIPTION} audit={settings}>
           {canEdit && (
-            <>
-              <Button type="button" variant="outline" size="sm" className="hidden lg:inline-flex" disabled={!isDirty || save.isPending} onClick={() => form.reset(toNotificationsForm(settings))}>
-                <Undo2 className="mr-1.5 h-4 w-4" /> Discard
-              </Button>
-              <Button type="submit" size="sm" className="hidden lg:inline-flex" disabled={!isDirty || save.isPending}>
-                {save.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
-                {save.isPending ? "Saving…" : "Save changes"}
-              </Button>
-            </>
+            <SettingsSaveActions dirty={isDirty} saving={save.isPending} onDiscard={() => form.reset(toNotificationsForm(settings))} className="hidden lg:inline-flex" />
           )}
         </SettingsPageHeader>
 
