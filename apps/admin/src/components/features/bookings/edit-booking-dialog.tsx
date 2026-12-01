@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useUpdateBooking } from "@/hooks/useBookings";
 import { applyApiErrors, toApiFailure } from "@/lib/api-error";
 import { venueToday } from "@/lib/slot-format";
@@ -34,9 +35,9 @@ interface EditBookingDialogProps {
 export function EditBookingDialog({ booking, open, onOpenChange }: EditBookingDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         {open && <EditForm booking={booking} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -98,7 +99,7 @@ function EditForm({ booking, onClose }: { booking: Booking; onClose: () => void 
         )}
       </div>
 
-      <DialogFooter>
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save"}</Button>
       </DialogFooter>

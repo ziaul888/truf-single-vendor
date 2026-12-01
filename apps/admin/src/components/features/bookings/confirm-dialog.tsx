@@ -10,8 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useCancelBooking, useConfirmBooking } from "@/hooks/useBookings";
 import { toApiFailure } from "@/lib/api-error";
 import { formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
@@ -49,9 +50,9 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({ booking, open, onOpenChange }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         {booking && <ConfirmForm key={booking.id} booking={booking} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -190,7 +191,7 @@ function ConfirmForm({ booking, onClose }: { booking: Booking; onClose: () => vo
         </div>
       </div>
 
-      <DialogFooter>
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" className="bg-green-600 text-white hover:bg-green-700" disabled={confirm.isPending || cancel.isPending}>
           <CheckCircle2 className="mr-1.5 h-4 w-4" />

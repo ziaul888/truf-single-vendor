@@ -129,6 +129,7 @@ export default function AddBookingPage() {
     : selectedSlots.length > 0 ? selectedSlots.reduce((sum, s) => sum + (s.price ?? selectedGround?.pricePerHour ?? 0), 0)
     : selectedGround?.pricePerHour ?? 0;
   const slotLength     = durationLabel(selectedGround?.slotDurationMinutes ?? 60);
+  const dueAmount      = Math.max(0, totalAmount - advanceAmount);
 
   /** Reload the free slots and keep only the picked ones that are still free (the API doesn't say which was taken). */
   async function pruneSelection() {
@@ -228,7 +229,7 @@ export default function AddBookingPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       <DashboardPageHeader
         title="New Booking"
         description="Book a slot for a walk-in or phone customer."
@@ -236,14 +237,14 @@ export default function AddBookingPage() {
       />
 
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-          <div className="flex flex-col gap-5 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6 [&>*]:min-w-0">
+          <div className="flex flex-col gap-4 lg:col-span-2 lg:gap-5">
             <GroundSlotSection form={form} grounds={grounds} groundsLoading={groundsLoading} slots={slots} slotsLoading={slotsLoading} maxSlots={maxSlots} />
             {repeat && <SeriesPreviewCard {...previewProps} className="lg:hidden" />}
             <CustomerSection form={form} onCustomerFound={setKnownCustomer} />
 
             {selectedGround && !repeat && (
-              <div className="rounded-xl border border-primary/20 bg-primary/5 px-6 py-4">
+              <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 sm:px-6 sm:py-4">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary/70">Booking Summary</p>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-8">
@@ -296,13 +297,34 @@ export default function AddBookingPage() {
             </div>
           </div>
         </div>
-        <MobileActionBar className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
-          <Button variant="outline" className="h-auto min-h-11" asChild>
-            <Link href="/dashboard/bookings">Cancel</Link>
-          </Button>
-          <Button type="submit" className="h-auto min-h-11 whitespace-normal" disabled={submitDisabled}>
-            {submitLabel}
-          </Button>
+        {/* Phones: the summary lives in this sticky bottom bar instead of the sidebar. */}
+        <MobileActionBar className="mt-5 space-y-2">
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <span className="min-w-0 truncate text-sm text-muted-foreground">
+              {repeat
+                ? previewSettled ? `${bookable} ${bookable === 1 ? "date" : "dates"}` : "Checking dates…"
+                : selectedSlots.length > 0 ? `${slotCountLabel(selectedSlots.length)} · ${slotLength}` : "No slot selected"}
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="text-xs text-muted-foreground">Total · </span>
+              <span className="text-lg font-bold text-primary">
+                {selectedGround && (!repeat || previewSettled) ? takaLabel(totalAmount) : "—"}
+              </span>
+            </span>
+          </div>
+          {!repeat && paymentType === "partial" && advanceAmount > 0 && selectedGround && (
+            <p className="px-1 text-right text-xs text-muted-foreground">
+              Advance {takaLabel(advanceAmount)} · Due {takaLabel(dueAmount)}
+            </p>
+          )}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
+            <Button variant="outline" className="h-auto min-h-12" asChild>
+              <Link href="/dashboard/bookings">Cancel</Link>
+            </Button>
+            <Button type="submit" className="h-auto min-h-12 whitespace-normal" disabled={submitDisabled}>
+              {submitLabel}
+            </Button>
+          </div>
         </MobileActionBar>
       </form>
     </div>

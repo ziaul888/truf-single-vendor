@@ -58,14 +58,15 @@ export function GenerateSlotsForm({ onSuccess, compact }: Props) {
   }
 
   return (
-    <Card>
+    // In the sheet on phones the card's own border and padding would double the sheet's.
+    <Card className={cn(compact && "max-md:border-0 max-md:bg-transparent max-md:shadow-none")}>
       {!compact && (
         <CardHeader className="pb-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Generate slots</p>
           <CardTitle className="text-base mt-0.5">Auto-generate time slots</CardTitle>
         </CardHeader>
       )}
-      <CardContent className={cn("space-y-4", compact && "pt-4")}>
+      <CardContent className={cn("space-y-4", compact && "pt-4 max-md:p-0")}>
         {grounds && activeGrounds.length === 0 && (
           <p className="text-muted-foreground text-sm">
             Add or activate a ground in <Link href="/dashboard/grounds" className="text-primary underline">Grounds</Link> to generate slots.
@@ -123,10 +124,14 @@ export function GenerateSlotsForm({ onSuccess, compact }: Props) {
             )}
           </div>
 
-          <Button type="submit" className="w-full" disabled={generate.isPending || !!previewError || newSlots === 0}>
-            <Zap className="mr-1.5 h-4 w-4" />
-            {generate.isPending ? "Generating…" : newSlots === 0 && result ? "Nothing new to generate" : `Generate ${newSlots} slots`}
-          </Button>
+          {/* Pinned to the bottom of the sheet on phones, so it's in reach without scrolling.
+              -bottom-4 reaches past the sheet body's padding; the extra bottom padding fills it. */}
+          <div className={cn(compact && "max-md:sticky max-md:-bottom-4 max-md:z-10 max-md:bg-background max-md:pt-3 max-md:pb-[calc(1.75rem_+_env(safe-area-inset-bottom))] max-md:[&_[data-slot=button]]:min-h-12")}>
+            <Button type="submit" className="w-full" disabled={generate.isPending || !!previewError || newSlots === 0}>
+              <Zap className="mr-1.5 h-4 w-4" />
+              {generate.isPending ? "Generating…" : newSlots === 0 && result ? "Nothing new to generate" : `Generate ${newSlots} slots`}
+            </Button>
+          </div>
         </form>
       </CardContent>
     </Card>

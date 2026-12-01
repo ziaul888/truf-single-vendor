@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MonthGrid }  from "@/components/features/booking-calendar/month-grid";
 import { WeekGrid }   from "@/components/features/booking-calendar/week-grid";
 import { DayPanel }   from "@/components/features/booking-calendar/day-panel";
+import { StatCard } from "@/components/features/dashboard/stat-card";
 import type { CalendarSlot, CalendarGround } from "@/types";
 import type { CalendarApiSlot } from "@/types/slot";
 import { useSlotCalendar } from "@/hooks/useSlots";
@@ -207,16 +208,8 @@ export default function CalendarPage() {
 
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon, ring, bg, text }) => (
-          <div key={label} className={cn("flex items-center gap-3 rounded-xl border p-3.5 ring-1", ring)}>
-            <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", bg)}>
-              <Icon className={cn("h-4 w-4", text)} />
-            </div>
-            <div>
-              <p className="text-xl font-bold tabular-nums">{isLoading ? "—" : value}</p>
-              <p className="text-xs text-muted-foreground leading-tight">{label}</p>
-            </div>
-          </div>
+        {stats.map(({ label, value, icon: Icon, text }) => (
+          <StatCard key={label} title={label} value={String(value)} icon={Icon} valueClassName={text} loading={isLoading} />
         ))}
       </div>
 

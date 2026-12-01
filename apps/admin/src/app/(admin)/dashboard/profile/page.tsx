@@ -2,6 +2,7 @@
 
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { Loader2, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChangePasswordForm } from "@/components/features/users/change-password-form";
 import { ROLE_META } from "@/components/features/users/role-meta";
@@ -10,12 +11,27 @@ import { useDashboardAudience } from "@/components/dashboard-audience";
 import { cn } from "@/lib/utils";
 
 export default function ProfilePage() {
-  const { data: me, isLoading } = useMe(useDashboardAudience());
+  const { data: me, isLoading, isError, isFetching, refetch } = useMe(useDashboardAudience());
 
-  if (isLoading || !me) {
+  if (isLoading) {
     return (
       <div className="flex justify-center py-24">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isError || !me) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-5">
+        <DashboardPageHeader title="My Profile" description="Review your account details and change your password." />
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+        >
+          <p>Couldn&apos;t load your profile.</p>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
+        </div>
       </div>
     );
   }

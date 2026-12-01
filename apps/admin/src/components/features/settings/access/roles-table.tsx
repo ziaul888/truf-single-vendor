@@ -2,6 +2,7 @@
 
 import { Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePermissions } from "@/hooks/useSettings";
 import { describeAccess, groupPermissions, type PermissionArea, type RoleAccess } from "@/lib/permission-groups";
@@ -40,7 +41,12 @@ export function RolesTable() {
       description="Generated from the API's own checks, so it always matches what each role can really do. View = read; change = create, edit, delete or run."
     >
       {permissions.isLoading && <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
-      {permissions.isError && <p className="text-sm text-destructive">Couldn&apos;t load the roles.</p>}
+      {permissions.isError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p className="text-destructive">Couldn&apos;t load the roles.</p>
+          <Button variant="outline" size="sm" disabled={permissions.isFetching} onClick={() => void permissions.refetch()}>Try again</Button>
+        </div>
+      )}
       {permissions.data && (
         <div className="overflow-x-auto">
           <Table>

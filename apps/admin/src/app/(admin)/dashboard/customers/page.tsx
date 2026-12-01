@@ -4,7 +4,7 @@ import { DashboardPageHeader } from "@/components/features/dashboard/page-header
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FilterMenu } from "@/components/features/filter-menu";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,11 +12,11 @@ import { useCustomers, type CustomerFilters } from "@/hooks/useCustomers";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { Customer, CustomerSort, CustomerStats, CustomerTag } from "@/types/booking";
 import { UserPlus, Download, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { fromMinorUnits } from "@/lib/ground-format";
 import { AddCustomerDrawer } from "@/components/features/customers/add-customer-drawer";
 import { CustomersPagination } from "@/components/features/customers/customers-pagination";
 import { CustomersTable, SORT_COLUMNS } from "@/components/features/customers/customers-table";
+import { StatCard } from "@/components/features/dashboard/stat-card";
 import { downloadCsv, formatTaka, TAG_FILTER_OPTIONS, TAG_LABEL } from "@/components/features/customers/customer-display";
 
 const PAGE_SIZE = 10;
@@ -44,10 +44,7 @@ function StatCards({ stats, isLoading }: { stats: CustomerStats | undefined; isL
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {cards.map(({ label, value, color }) => (
-        <Card key={label}><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">{label}</p>
-          <p className={cn("text-2xl font-bold", color)}>{isLoading ? "—" : value}</p>
-        </CardContent></Card>
+        <StatCard key={label} title={label} value={String(value)} valueClassName={color} loading={isLoading} />
       ))}
     </div>
   );
@@ -78,7 +75,7 @@ function CustomersView() {
     page,
     limit: PAGE_SIZE,
   };
-  const { data, isLoading, isError } = useCustomers(filters);
+  const { data, isLoading, isError, isFetching, refetch } = useCustomers(filters);
   const customers = data?.data ?? [];
 
   const update = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
@@ -137,10 +134,16 @@ function CustomersView() {
         {isLoading ? (
           <div className="space-y-px p-4">{[...Array(7)].map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}</div>
         ) : isError ? (
-          <div className="py-12 text-center text-sm text-destructive">Failed to load customers.</div>
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"
+          >
+            <p className="text-destructive">Failed to load customers.</p>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
+          </div>
         ) : (
           <>
-            <CustomersTable customers={customers} sort={sort} onSort={update(setSort)} />
+            <CustomersTable customers={customers} sort={sort} onSort={update(setSort)} onAdd={() => setDrawerOpen(true)} />
             <CustomersPagination page={data?.page ?? page} limit={data?.limit ?? PAGE_SIZE} total={data?.total ?? 0}
               onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
           </>

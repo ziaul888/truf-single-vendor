@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useMarkRefundSent } from "@/hooks/useBookings";
 import { toApiFailure } from "@/lib/api-error";
 import { formatEventTime, slotPriceLabel } from "@/lib/slot-format";
@@ -82,9 +83,9 @@ function RecordRefundButton({ booking, refund }: { booking: RefundBookingInfo; r
       <DialogTrigger asChild>
         <Button type="button" className="mt-2 min-h-11 w-full sm:w-auto">Mark refund sent</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         <RefundSentFormBody booking={booking} refund={refund} onClose={() => setOpen(false)} />
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -144,7 +145,7 @@ function RefundSentFormBody({ booking, refund, onClose }: {
         {errors.note && <p id={`${reasonId}-error`} role="alert" className="text-sm text-destructive">{errors.note.message}</p>}
       </div>
 
-      <DialogFooter className="gap-2">
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" className="min-h-11" onClick={onClose} disabled={markSent.isPending}>Cancel</Button>
         <Button type="submit" className="min-h-11" disabled={markSent.isPending}>
           {markSent.isPending ? "Saving…" : "Mark refund sent"}

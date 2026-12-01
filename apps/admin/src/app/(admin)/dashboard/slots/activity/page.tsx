@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { PaginationControls } from "@/components/features/pagination-controls";
+import { SlotEventCardList } from "@/components/features/slots/slot-event-card-list";
 import { useSlotEvents } from "@/hooks/useSlots";
 import { hasGroundChoice, useGrounds } from "@/hooks/useGrounds";
 import { useMe } from "@/hooks/useMe";
@@ -114,14 +115,21 @@ export default function SlotActivityPage() {
         {events.isLoading ? (
           <div className="space-y-px p-4">{[...Array(6)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
         ) : events.isError ? (
-          <p className="p-6 text-center text-sm text-destructive">{toApiFailure(events.error).error}</p>
+          <div className="flex flex-col items-center gap-3 py-16 text-center">
+            <p role="alert" className="text-sm text-destructive">{toApiFailure(events.error).error}</p>
+            <Button variant="outline" size="sm" disabled={events.isFetching} onClick={() => void events.refetch()}>Try again</Button>
+          </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
             <History className="h-8 w-8 opacity-30" />
             <p className="text-sm">No activity{filtered ? " for these filters" : " yet"}.</p>
           </div>
         ) : (
-          <Table className="min-w-[720px]">
+          <>
+            <div className="md:hidden">
+              <SlotEventCardList events={rows} />
+            </div>
+            <Table className="hidden min-w-[720px] md:table">
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead>When</TableHead>
@@ -150,11 +158,14 @@ export default function SlotActivityPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+            </Table>
+          </>
         )}
         {totalPages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-            <p className="text-sm text-muted-foreground">{total} events</p>
+            <p className="text-sm text-muted-foreground">
+              Showing {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} events
+            </p>
             <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
           </div>
         )}

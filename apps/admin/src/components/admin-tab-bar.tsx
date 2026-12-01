@@ -2,30 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Clock, House, Menu, Plus } from "lucide-react";
+import { CalendarDays, Clock, Ellipsis, House, Users } from "lucide-react";
 import { DialogTrigger } from "@radix-ui/react-dialog";
 import type { LucideIcon } from "lucide-react";
 import { useDashboardAttention } from "@/hooks/useDashboard";
 import { cn } from "@/lib/utils";
 
-const NEW_BOOKING = "/dashboard/bookings/new";
-
-type TabKey = "home" | "bookings" | "new" | "slots";
+type TabKey = "today" | "bookings" | "slots" | "customers";
 
 const under = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`);
 
 function activeTab(pathname: string): TabKey | null {
-  if (pathname === "/dashboard") return "home";
-  if (under(pathname, NEW_BOOKING)) return "new";
+  if (pathname === "/dashboard") return "today";
   if (under(pathname, "/dashboard/bookings")) return "bookings";
   if (under(pathname, "/dashboard/slots")) return "slots";
+  if (under(pathname, "/dashboard/customers")) return "customers";
   return null;
 }
 
 const tabClass = (active: boolean) =>
   cn(
-    "no-press relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium transition-colors active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    "no-press relative flex min-h-12 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium transition-colors active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     active ? "text-primary" : "text-muted-foreground"
   );
 
@@ -62,24 +60,13 @@ function TabLink({
   );
 }
 
-function NewButton({ active }: { active: boolean }) {
-  return (
-    <Link
-      href={NEW_BOOKING}
-      aria-current={active ? "page" : undefined}
-      aria-label="New booking"
-      className={tabClass(active)}
-    >
-      <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-full">
-        <Plus className="size-4" aria-hidden />
-      </span>
-      New
-    </Link>
-  );
-}
-
-/** Phone/tablet bottom navigation; the Menu tab opens the sidebar drawer. Hidden on lg+. */
-export function AdminTabBar({ menuOpen }: { menuOpen: boolean }) {
+/**
+ * Phone/tablet bottom navigation: five destinations, no actions — New booking
+ * lives on the Today header and the Bookings page instead. The More tab opens
+ * the bottom sheet; it also reads active on section pages without their own tab
+ * (Grounds, Staff, Reports, Settings, Profile). Hidden on lg+.
+ */
+export function AdminTabBar({ moreOpen }: { moreOpen: boolean }) {
   const pathname = usePathname().replace(/^\/admin(?=\/|$)/, "/dashboard");
   const { data: attention } = useDashboardAttention();
   const tab = activeTab(pathname);
@@ -92,8 +79,8 @@ export function AdminTabBar({ menuOpen }: { menuOpen: boolean }) {
       aria-label="Main"
       className="bg-card shrink-0 select-none border-t pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[max(0.5rem,var(--dashboard-bottom))] lg:hidden"
     >
-      <div className="flex h-14 items-stretch px-1">
-        <TabLink href="/dashboard" label="Home" Icon={House} active={tab === "home"} />
+      <div className="flex h-14 items-stretch gap-2 px-1">
+        <TabLink href="/dashboard" label="Today" Icon={House} active={tab === "today"} />
         <TabLink
           href="/dashboard/bookings"
           label="Bookings"
@@ -101,18 +88,18 @@ export function AdminTabBar({ menuOpen }: { menuOpen: boolean }) {
           active={tab === "bookings"}
           badge={waiting}
         />
-        <NewButton active={tab === "new"} />
         <TabLink href="/dashboard/slots" label="Slots" Icon={Clock} active={tab === "slots"} />
+        <TabLink href="/dashboard/customers" label="Customers" Icon={Users} active={tab === "customers"} />
         <DialogTrigger asChild>
           <button
             type="button"
-            aria-expanded={menuOpen}
-            className={tabClass(menuOpen || tab === null)}
+            aria-expanded={moreOpen}
+            className={tabClass(moreOpen || tab === null)}
           >
             <span className="grid size-7 place-items-center">
-              <Menu className="pointer-events-none size-5" aria-hidden />
+              <Ellipsis className="pointer-events-none size-5" aria-hidden />
             </span>
-            Menu
+            More
           </button>
         </DialogTrigger>
       </div>

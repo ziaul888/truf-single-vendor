@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { PAYMENT_METHOD_LABEL } from "@/components/features/bookings/booking-status-helpers";
 import { TrxIdField } from "@/components/features/bookings/trx-id-field";
 import { keepKeyboardClosed } from "@/components/features/bookings/keep-keyboard-closed";
@@ -51,9 +52,9 @@ interface SeriesCollectDialogProps {
 export function SeriesCollectDialog({ series, open, onOpenChange }: SeriesCollectDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
+      <ResponsiveDialogContent className="md:max-w-md" onOpenAutoFocus={keepKeyboardClosed}>
         {open && <CollectForm series={series} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -153,7 +154,7 @@ function CollectForm({ series, onClose }: { series: BookingSeries; onClose: () =
         <MonthField form={form} series={series} dueOf={dueOf} />
         <AmountMethodFields form={form} maxAmount={dueOf(month)} />
       </div>
-      <DialogFooter>
+      <DialogFooter className={sheetFooterClassName}>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={collect.isPending}>{collect.isPending ? "Recording…" : "Record Payment"}</Button>
       </DialogFooter>

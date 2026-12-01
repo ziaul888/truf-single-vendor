@@ -4,7 +4,6 @@ import { DashboardPageHeader } from "@/components/features/dashboard/page-header
 import { useState } from "react";
 import Link from "next/link";
 import { FilterMenu } from "@/components/features/filter-menu";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,29 +17,13 @@ import { ConfirmDialog } from "@/components/features/bookings/confirm-dialog";
 import { CancelDialog } from "@/components/features/bookings/cancel-dialog";
 import { PendingBookingCard } from "@/components/features/bookings/pending-booking-card";
 import { BookingsPagination } from "@/components/features/bookings/bookings-pagination";
+import { StatCard } from "@/components/features/dashboard/stat-card";
 import { isAwaitingWalletVerification, timeAgo } from "@/components/features/bookings/booking-status-helpers";
 
 const PAGE_SIZE = 20;
 /** The stat cards read up to this many pending bookings (the API's page maximum). */
 const STATS_LIMIT = 100;
 
-function StatCard({ icon: Icon, tone, value, label, className }: {
-  icon: typeof AlertCircle; tone: string; value: string; label: string; className?: string;
-}) {
-  return (
-    <Card className={className}>
-      <CardContent className="flex items-center gap-3 p-3 sm:gap-4 sm:p-6">
-        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-10 sm:w-10 ${tone}`}>
-          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-xl font-bold sm:text-2xl">{value}</div>
-          <div className="text-xs text-muted-foreground sm:text-sm">{label}</div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 export default function ConfirmedPage() {
   const [search, setSearch] = useState("");
@@ -51,7 +34,7 @@ export default function ConfirmedPage() {
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const { data: grounds } = useGrounds();
 
-  const { data, isLoading, isError } = useBookings({
+  const { data, isLoading, isError, isFetching, refetch } = useBookings({
     status: "pending",
     search: debouncedSearch || undefined,
     groundId: groundId === "all" ? undefined : groundId,
@@ -79,13 +62,13 @@ export default function ConfirmedPage() {
       </DashboardPageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatCard icon={AlertCircle} tone="bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
-          value={statsLoading ? "—" : String(awaiting)} label={toVerify > 0 ? `Awaiting Review · ${toVerify} to verify` : "Awaiting Review"} />
-        <StatCard icon={TrendingUp} tone="bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400"
+        <StatCard icon={AlertCircle} valueClassName="text-amber-600 dark:text-amber-400"
+          value={statsLoading ? "—" : String(awaiting)} title={toVerify > 0 ? `Awaiting Review · ${toVerify} to verify` : "Awaiting Review"} loading={statsLoading} />
+        <StatCard icon={TrendingUp} valueClassName="text-green-600 dark:text-green-400"
           value={statsLoading ? "—" : slotPriceLabel(dueAtStake)}
-          label={awaiting > STATS_LIMIT ? `Amount Due (first ${STATS_LIMIT} requests)` : "Amount Due Across Requests"} />
-        <StatCard icon={CalendarCheck} tone="bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" className="col-span-2 sm:col-span-1"
-          value={statsLoading || !oldest ? "—" : timeAgo(oldest.createdAt)} label="Oldest Request" />
+          title={awaiting > STATS_LIMIT ? `Amount Due (first ${STATS_LIMIT} requests)` : "Amount Due Across Requests"} loading={statsLoading} />
+        <StatCard icon={CalendarCheck} valueClassName="text-blue-600 dark:text-blue-400" className="col-span-2 sm:col-span-1"
+          value={statsLoading || !oldest ? "—" : timeAgo(oldest.createdAt)} title="Oldest Request" loading={statsLoading} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -119,6 +102,7 @@ export default function ConfirmedPage() {
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
           <AlertCircle className="mx-auto mb-2 h-8 w-8 text-destructive" />
           <p className="text-sm font-medium text-destructive">Failed to load bookings.</p>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()} className="mt-3">Try again</Button>
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-xl border-2 border-dashed p-12 text-center">

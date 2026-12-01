@@ -141,14 +141,14 @@ export function BlockSlotForm({ onSuccess, compact }: Props) {
 
   return (
     // In the sheet on phones the card's own border and padding would double the sheet's.
-    <Card className={cn(compact && "max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none")}>
+    <Card className={cn(compact && "max-md:border-0 max-md:bg-transparent max-md:shadow-none")}>
       {!compact && (
         <CardHeader className="pb-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Block slot</p>
           <CardTitle className="text-base mt-0.5">Block a time slot</CardTitle>
         </CardHeader>
       )}
-      <CardContent className={cn("space-y-4", compact && "pt-4 max-sm:p-0")}>
+      <CardContent className={cn("space-y-4", compact && "pt-4 max-md:p-0")}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>Ground <span className="text-destructive">*</span></Label>
@@ -267,7 +267,7 @@ export function BlockSlotForm({ onSuccess, compact }: Props) {
 
           {/* Pinned to the bottom of the sheet on phones, so it's in reach without scrolling.
               -bottom-4 reaches past the sheet body's padding; the extra bottom padding fills it. */}
-          <div className={cn(compact && "max-sm:sticky max-sm:-bottom-4 max-sm:z-10 max-sm:bg-background max-sm:pt-3 max-sm:pb-[calc(1.75rem_+_env(safe-area-inset-bottom))]")}>
+          <div className={cn(compact && "max-md:sticky max-md:-bottom-4 max-md:z-10 max-md:bg-background max-md:pt-3 max-md:pb-[calc(1.75rem_+_env(safe-area-inset-bottom))] max-md:[&_[data-slot=button]]:min-h-12")}>
             <Button type="submit" variant="destructive" className="w-full" disabled={pending || !body || slotUnavailable || (needsCancel && !cancelBooking)}>
               <Ban className="mr-1.5 h-4 w-4" />
               {pending ? "Blocking…" : needsCancel ? "Cancel booking and block" : single ? "Block slot" : "Block slots"}
@@ -275,6 +275,7 @@ export function BlockSlotForm({ onSuccess, compact }: Props) {
           </div>
           <ConfirmDialog
             open={confirming}
+            bottomSheet
             title={blockType === "fullDay" ? `Block all of ${formatSlotDate(date)}?` : "Block these slots every week?"}
             description={
               blockType === "fullDay"

@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SearchX } from "lucide-react";
 import { useSlots, type Slot } from "@/hooks/useSlots";
 import { hasGroundChoice, useGrounds } from "@/hooks/useGrounds";
 import { FilterMenu } from "@/components/features/filter-menu";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { PaginationControls } from "@/components/features/pagination-controls";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { durationLabel, formatSlotDate, slotPriceLabel, slotTimeLabel, venueToday } from "@/lib/slot-format";
 import { SLOT_STATUSES, type SlotStatus } from "@/types/slot";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +24,7 @@ import { SettingsLoadError } from "@/components/features/settings/settings-load-
 import { useDashboardAudience } from "@/components/dashboard-audience";
 import { useMe } from "@/hooks/useMe";
 import { SlotCardList, SlotCustomer, SlotStatusPill, isSelectable } from "./slot-card-list";
+import { StatCard } from "@/components/features/dashboard/stat-card";
 
 const PAGE_SIZE = 10;
 const STATUSES = [...SLOT_STATUSES, "past"] as const;
@@ -98,12 +99,7 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
           { label: "Blocked",      value: stats?.blocked   ?? "—", color: "text-zinc-500" },
           { label: "Past",         value: stats?.past      ?? "—", color: "text-muted-foreground" },
         ].map(({ label, value, color }) => (
-          <Card key={label}>
-            <CardContent className="p-3 sm:p-4">
-              <p className="text-xs text-muted-foreground mb-1">{label}</p>
-              <p className={cn("text-xl font-bold sm:text-2xl", color)}>{loading ? "—" : value}</p>
-            </CardContent>
-          </Card>
+          <StatCard key={label} title={label} value={String(value)} valueClassName={color} loading={loading} />
         ))}
       </div>
 
@@ -183,8 +179,11 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
               <TableBody>
                 {slotRows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={readOnly ? 7 : 9} className="py-12 text-center text-muted-foreground">
-                      No slots found for this filter.
+                    <TableCell colSpan={readOnly ? 7 : 9} className="py-12 text-center">
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <SearchX className="h-8 w-8 opacity-30" />
+                        <p className="text-sm">No slots found for this filter.</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (

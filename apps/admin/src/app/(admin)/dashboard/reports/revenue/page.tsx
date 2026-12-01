@@ -6,6 +6,7 @@ import { Banknote, Receipt, RotateCcw, Award } from "lucide-react";
 import { periodFor, useGroundReport, useReportSummary, useRevenueSeries, type DateRange } from "@/hooks/useReports";
 import { StatCard } from "@/components/features/dashboard/stat-card";
 import { RevenueByGroundChart, RevenueTrendChart } from "@/components/features/reports/report-charts";
+import { ReportErrorAlert } from "@/components/features/reports/report-error-alert";
 import { ReportHeader } from "@/components/features/reports/report-header";
 import { GroundReportTable } from "@/components/features/reports/ground-report-table";
 import { PAYMENT_METHOD_LABEL } from "@/components/features/bookings/booking-status-helpers";
@@ -23,10 +24,19 @@ export default function RevenueReportPage() {
   const grounds = useGroundReport(period);
   const s = summary.data;
   const top = grounds.data?.[0];
+  const hasError = summary.isError || series.isError || grounds.isError;
+  const retrying = summary.isFetching || series.isFetching || grounds.isFetching;
 
   return (
     <div className="space-y-6">
       <ReportHeader title="Sales Report" subtitle="Money received, minus refunds" range={range} period={period} onRange={setRange} />
+
+      {hasError && (
+        <ReportErrorAlert
+          retrying={retrying}
+          onRetry={() => { void summary.refetch(); void series.refetch(); void grounds.refetch(); }}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard title="Net Sales" value={s ? slotPriceLabel(s.revenue) : "—"} icon={Banknote}
@@ -45,7 +55,7 @@ export default function RevenueReportPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <RevenueTrendChart data={series.data?.points} loading={series.isLoading} />
+            <RevenueTrendChart data={series.data?.points} loading={series.isLoading} error={series.isError} />
           </CardContent>
         </Card>
 
@@ -54,8 +64,12 @@ export default function RevenueReportPage() {
             <CardTitle className="text-base font-medium">Where the money came from</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            {summary.isLoading || !s ? (
+            {summary.isLoading ? (
               <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-6 animate-pulse rounded bg-muted" />)}</div>
+            ) : summary.isError ? (
+              <p role="alert" className="text-destructive">Couldn&apos;t load the payment breakdown.</p>
+            ) : !s ? (
+              <p className="text-muted-foreground">No data for this period.</p>
             ) : (
               <>
                 {PAYMENT_METHODS.map((m) => (
@@ -81,7 +95,7 @@ export default function RevenueReportPage() {
           <CardTitle className="text-base font-medium">Sales by Ground</CardTitle>
         </CardHeader>
         <CardContent>
-          <RevenueByGroundChart data={grounds.data} loading={grounds.isLoading} />
+          <RevenueByGroundChart data={grounds.data} loading={grounds.isLoading} error={grounds.isError} />
         </CardContent>
       </Card>
 
@@ -90,7 +104,7 @@ export default function RevenueReportPage() {
           <CardTitle className="text-base font-medium">Ground Performance</CardTitle>
         </CardHeader>
         <CardContent>
-          <GroundReportTable data={grounds.data} loading={grounds.isLoading} mode="revenue" />
+          <GroundReportTable data={grounds.data} loading={grounds.isLoading} error={grounds.isError} mode="revenue" />
         </CardContent>
       </Card>
     </div>

@@ -8,7 +8,7 @@ import { formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
 import { formatBookingSlots } from "@/lib/booking-slots";
 import { cn } from "@/lib/utils";
 import type { Booking } from "@/types/booking";
-import { Phone, UserX, XCircle } from "lucide-react";
+import { Phone, UserX, XCircle, CalendarDays, Plus } from "lucide-react";
 import { PAYMENT_STATUS_LABEL, canMarkNoShow, hasBookingMoney, isCancellable, paymentStatusVariant } from "./booking-status-helpers";
 import { BookingPaidDue } from "./booking-paid-due";
 import { StatusCell } from "./booking-status-cell";
@@ -33,7 +33,17 @@ export function BookingListCards({ bookings, onCancel, onNoShow }: BookingListCa
   const { data: grounds } = useGrounds();
   const showGround = hasGroundChoice(grounds);
 
-  if (bookings.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">No bookings found.</p>;
+  if (bookings.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
+        <CalendarDays className="h-8 w-8 opacity-30" />
+        <p className="text-sm">No bookings found.</p>
+        <Button variant="outline" size="sm" asChild className="mt-1">
+          <Link href="/dashboard/bookings/new"><Plus className="h-4 w-4" /> Add booking</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <ul className="divide-y">

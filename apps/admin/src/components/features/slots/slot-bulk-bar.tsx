@@ -94,6 +94,7 @@ export function SlotBulkBar({ selected, onDone, onDiscount }: { selected: Slot[]
 
       <ConfirmDialog
         open={!!pending}
+        bottomSheet
         title={pending?.action === "block" ? `Block ${targets.length} slot${targets.length === 1 ? "" : "s"}?` : `Unblock ${targets.length} slot${targets.length === 1 ? "" : "s"}?`}
         description={
           pending?.action === "block"

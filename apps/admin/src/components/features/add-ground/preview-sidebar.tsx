@@ -211,10 +211,10 @@ export function PreviewSidebar({
 export function GroundSaveBar({ isPending, saveLabel, onSave, onDiscard }: Pick<PreviewSidebarProps, "isPending" | "saveLabel" | "onSave" | "onDiscard">) {
   return (
     <MobileActionBar className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
-      <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onDiscard} disabled={isPending}>
+      <Button type="button" variant="outline" className="h-auto min-h-12" onClick={onDiscard} disabled={isPending}>
         Discard
       </Button>
-      <Button type="button" className="h-auto min-h-11 whitespace-normal" onClick={onSave} disabled={isPending}>
+      <Button type="button" className="h-auto min-h-12 whitespace-normal" onClick={onSave} disabled={isPending}>
         {isPending ? "Saving…" : saveLabel}
       </Button>
     </MobileActionBar>

@@ -3,12 +3,11 @@
 import { DashboardBackLink, DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import { FilterMenu } from "@/components/features/filter-menu";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { Unlock, Ban, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSlots, useUnblockSlot, useUnblockDay } from "@/hooks/useSlots";
@@ -21,6 +20,7 @@ import { BLOCK_REASONS, type BlockReason } from "@/types/slot";
 import { PaginationControls } from "@/components/features/pagination-controls";
 import { BlockedSlotCardList } from "@/components/features/slots/blocked-slot-card-list";
 import { ConfirmDialog } from "@/components/features/confirm-dialog";
+import { StatCard } from "@/components/features/dashboard/stat-card";
 
 const PAGE_SIZE = 8;
 
@@ -33,7 +33,7 @@ export default function BlockedSlotsPage() {
   const today = venueToday();
   const { data: grounds } = useGrounds();
   const filters = { groundId, date: date || undefined, status: "blocked" as const };
-  const { data, isLoading } = useSlots({ ...filters, reason: reason === "all" ? undefined : reason, page, limit: PAGE_SIZE });
+  const { data, isLoading, isError, isFetching, refetch } = useSlots({ ...filters, reason: reason === "all" ? undefined : reason, page, limit: PAGE_SIZE });
   // Reason counts for the stat cards (same ground and date, any reason).
   const maintenance = useSlots({ ...filters, reason: "maintenance", limit: 1 }).data?.total;
   const reserved    = useSlots({ ...filters, reason: "reserved", limit: 1 }).data?.total;
@@ -91,12 +91,7 @@ export default function BlockedSlotsPage() {
           { label: "Reserved",       value: stats.reserved,    color: "text-amber-500" },
           { label: "Other",          value: stats.other,       color: "text-purple-600 dark:text-purple-400" },
         ].map(({ label, value, color }) => (
-          <Card key={label}>
-            <CardContent className="p-3 sm:p-4">
-              <p className="text-xs text-muted-foreground mb-1">{label}</p>
-              <p className={cn("text-xl font-bold sm:text-2xl", color)}>{isLoading ? "—" : value}</p>
-            </CardContent>
-          </Card>
+          <StatCard key={label} title={label} value={String(value)} valueClassName={color} loading={isLoading} />
         ))}
       </div>
 
@@ -138,6 +133,11 @@ export default function BlockedSlotsPage() {
       <Card className="overflow-hidden">
         {isLoading ? (
           <div className="space-y-px p-4">{[...Array(6)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 py-16 text-center">
+            <p role="alert" className="text-sm text-destructive">Couldn&apos;t load blocked slots.</p>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
+          </div>
         ) : (
           <>
             <div className="md:hidden">

@@ -10,6 +10,7 @@ import {
   CalendarPlus,
   ChevronDown,
   Clock,
+  LayoutGrid,
   MapPin,
   TrendingUp,
   Users,
@@ -18,7 +19,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useDashboardStats, useUpcomingBookings } from "@/hooks/useDashboard";
+import { useDashboardStats, useDashboardAttention, useUpcomingBookings } from "@/hooks/useDashboard";
 import { useMe } from "@/hooks/useMe";
 import { useDashboardAudience } from "@/components/dashboard-audience";
 import { hasPlanFeature } from "@/lib/plan-features";
@@ -37,15 +38,37 @@ import { RecentActivity } from "@/components/features/dashboard/recent-activity"
 import { UpcomingList } from "@/components/features/dashboard/upcoming-list";
 import { CollectPaymentDialog } from "@/components/features/bookings/collect-payment-dialog";
 
+/** Phones only (desktop already has these as header buttons): the four most-used actions. */
+const QUICK_ACTIONS = [
+  { label: "New booking", href: "/dashboard/bookings/new", Icon: CalendarPlus },
+  { label: "Calendar", href: "/dashboard/bookings/calendar", Icon: CalendarDays },
+  { label: "Due payments", href: "/dashboard/bookings?due=overdue", Icon: Wallet },
+  { label: "Slots", href: "/dashboard/slots", Icon: LayoutGrid },
+] as const;
+
 export default function DashboardPage() {
   const stats = useDashboardStats();
   const upcoming = useUpcomingBookings(5);
+  const attention = useDashboardAttention();
   const { data: me } = useMe(useDashboardAudience());
   const features = me && "tenant" in me ? me.tenant.features : undefined;
   const showReports = hasPlanFeature(features, "reports");
   const [collecting, setCollecting] = useState<Booking | null>(null);
   const [showInsights, setShowInsights] = useState(false);
   const s = stats.data;
+  // What counts as needing attention is decided here, once, the same way the
+  // attention cards do: overdue, to confirm, due today, refunds, past bookings
+  // without an outcome, plus the live starting-soon / in-checkout strip.
+  const attentionData = attention.data;
+  const hasAttention =
+    attentionData != null &&
+    (attentionData.overdue.count > 0 ||
+      attentionData.toConfirm.count > 0 ||
+      attentionData.dueToday.count > 0 ||
+      (attentionData.refundDue?.count ?? 0) > 0 ||
+      (attentionData.needsOutcome?.count ?? 0) > 0 ||
+      attentionData.startingSoon.count > 0 ||
+      attentionData.payingNow.count > 0);
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 sm:space-y-6">
@@ -75,16 +98,16 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* Phones: "Sales today" is the full-width hero card on top, the other two
+          stats sit side by side underneath. Desktop (sm+) keeps the 3-column row. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="col-span-2 sm:col-span-1">
-          <StatCard
-            title="Total sales"
-            value={s?.totalRevenue != null ? slotPriceLabel(s.totalRevenue) : "—"}
-            icon={TrendingUp}
-            note="All time · after refunds"
-            loading={stats.isLoading}
-          />
-        </div>
+        <StatCard
+          title="Total sales"
+          value={s?.totalRevenue != null ? slotPriceLabel(s.totalRevenue) : "—"}
+          icon={TrendingUp}
+          note="All time · after refunds"
+          loading={stats.isLoading}
+        />
         <StatCard
           title="Bookings today"
           value={s ? String(s.todayBookings) : "—"}
@@ -93,20 +116,42 @@ export default function DashboardPage() {
           trendLabel="vs last week"
           loading={stats.isLoading}
         />
-        <StatCard
-          title="Sales today"
-          value={s ? slotPriceLabel(s.todayRevenue) : "—"}
-          icon={Wallet}
-          trend={s?.todayRevenueTrend}
-          trendLabel="vs last week"
-          loading={stats.isLoading}
-        />
+        <div className="order-first col-span-2 sm:order-none sm:col-span-1">
+          <StatCard
+            title="Sales today"
+            value={s ? slotPriceLabel(s.todayRevenue) : "—"}
+            icon={Wallet}
+            trend={s?.todayRevenueTrend}
+            trendLabel="vs last week"
+            loading={stats.isLoading}
+            hero
+          />
+        </div>
       </div>
 
-      <section aria-label="Needs attention" className="space-y-3">
-        <AttentionCards showRefundList={hasPlanFeature(features, "refunds")} />
-        <NeedsOutcomeCard />
-      </section>
+      {/* Phones only: the four most-used actions as a scrollable row. Desktop
+          already has New booking / Calendar as header buttons. */}
+      <nav aria-label="Quick actions" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+        {QUICK_ACTIONS.map(({ label, href, Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="bg-card text-card-foreground flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-4 text-sm font-semibold shadow-sm"
+          >
+            <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {/* While attention is loading (or failed), keep the section so its
+          skeleton / error state shows. Once loaded and empty, render nothing. */}
+      {(attentionData == null || hasAttention) && (
+        <section aria-label="Needs attention" className="space-y-3">
+          <AttentionCards showRefundList={hasPlanFeature(features, "refunds")} />
+          <NeedsOutcomeCard />
+        </section>
+      )}
 
       <div className="grid items-start gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Card id="upcoming" className="scroll-mt-6">

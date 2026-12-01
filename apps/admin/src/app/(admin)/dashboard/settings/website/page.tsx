@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Loader2, RotateCcw, Save } from "lucide-react";
+import { ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { WebsiteSettingsSchema, type WebsiteSettings } from "@/validations/website-settings";
@@ -86,16 +86,7 @@ export default function WebsiteSettingsPage() {
           </a>
         </Button>}
         {canEdit && (
-          <>
-            <Button type="button" size="sm" variant="outline" className="hidden lg:inline-flex" disabled={!isDirty || save.isPending} onClick={() => reset(toForm(data))}>
-              <RotateCcw className="mr-1.5 h-4 w-4" />Discard
-            </Button>
-            <Button type="submit" size="sm" className="hidden lg:inline-flex" disabled={!isDirty || save.isPending}>
-              {save.isPending
-                ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" />Saving…</>
-                : <><Save className="mr-1.5 h-4 w-4" />Save changes</>}
-            </Button>
-          </>
+          <SettingsSaveActions dirty={isDirty} saving={save.isPending} onDiscard={() => reset(toForm(data))} className="hidden lg:inline-flex" />
         )}
       </SettingsPageHeader>
 

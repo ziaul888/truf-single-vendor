@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, UserPlus, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/types/booking";
 import { avatarBg, initials, formatDate, formatTaka, TAG_CLS, TAG_LABEL } from "./customer-display";
 
 /** Customers as stacked rows for phones, where the table would scroll sideways. Each row opens the profile. */
-export function CustomersList({ customers }: { customers: Customer[] }) {
-  if (customers.length === 0) return <p className="py-12 text-center text-sm text-muted-foreground">No customers found.</p>;
+export function CustomersList({ customers, onAdd }: { customers: Customer[]; onAdd?: () => void }) {
+  if (customers.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-muted-foreground">
+        <Users className="h-8 w-8 opacity-30" />
+        <p className="text-sm">No customers found.</p>
+        {onAdd && (
+          <Button variant="outline" size="sm" onClick={onAdd} className="mt-1">
+            <UserPlus className="h-4 w-4" /> Add customer
+          </Button>
+        )}
+      </div>
+    );
+  }
   return (
     <ul className="divide-y">
       {customers.map((c) => (

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAudience } from "@/components/dashboard-audience";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useKeepBookingWithBalance } from "@/hooks/useBookings";
 import { useMe } from "@/hooks/useMe";
 import { toApiFailure } from "@/lib/api-error";
@@ -31,7 +32,7 @@ export function KeepBookingBalance({ booking }: { booking: Booking }) {
           Keep booking with balance due
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent className="md:max-w-md">
         <DialogHeader>
           <DialogTitle>Keep booking with balance due?</DialogTitle>
           <DialogDescription>
@@ -39,7 +40,7 @@ export function KeepBookingBalance({ booking }: { booking: Booking }) {
           </DialogDescription>
         </DialogHeader>
         {keep.isError && <p role="alert" className="text-sm text-destructive">{toApiFailure(keep.error).error}</p>}
-        <DialogFooter>
+        <DialogFooter className={sheetFooterClassName}>
           <Button type="button" variant="outline" className="min-h-11" disabled={keep.isPending} onClick={() => setOpen(false)}>
             Go back
           </Button>
@@ -54,7 +55,7 @@ export function KeepBookingBalance({ booking }: { booking: Booking }) {
             {keep.isPending ? "Saving…" : "Keep booking"}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

@@ -7,8 +7,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent, sheetFooterClassName } from "@/components/responsive-dialog-content";
 import { useBlockSlot, type Slot } from "@/hooks/useSlots";
 import { toApiFailure } from "@/lib/api-error";
 import { BLOCK_REASON_LABEL, slotTimeLabel } from "@/lib/slot-format";
@@ -70,7 +71,7 @@ export function BlockBookedSlotDialog({ slot, onClose }: { slot: Slot | null; on
 
   return (
     <Dialog open={!!slot} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-w-sm">
+      <ResponsiveDialogContent className="md:max-w-sm">
         <DialogHeader>
           <DialogTitle>Block a booked slot?</DialogTitle>
           <DialogDescription>
@@ -97,13 +98,13 @@ export function BlockBookedSlotDialog({ slot, onClose }: { slot: Slot | null; on
             </span>
           </label>
         </div>
-        <DialogFooter>
+        <DialogFooter className={sheetFooterClassName}>
           <Button type="button" variant="outline" onClick={close}>Cancel</Button>
           <Button type="button" variant="destructive" disabled={!cancelBooking || block.isPending} onClick={run}>
             {block.isPending ? "Blocking…" : "Block slot"}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
