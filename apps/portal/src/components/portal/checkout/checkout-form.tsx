@@ -231,6 +231,22 @@ export function CheckoutForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className={checkoutFormClass}>
+      {/* Sign-in gate, up front: cash / bKash / Nagad need a signed-in customer, so say so
+          before the form is filled in — card works without signing in. */}
+      {!session && !sessionPending && (
+        <p role="status" className="rounded-lg border bg-muted/40 p-4 text-sm">
+          {method !== "card" ? (
+            <>
+              <strong>Cash, bKash and Nagad need phone sign-in.</strong> Sign in now so your payment details aren&apos;t lost.
+            </>
+          ) : (
+            <>Cash, bKash and Nagad need phone sign-in — card works without signing in.</>
+          )}{" "}
+          <CustomerSignInLink href={signInHref} className="font-semibold underline underline-offset-4">
+            Sign in with phone
+          </CustomerSignInLink>
+        </p>
+      )}
       <div>
         <h2 className="mb-4 font-bold">Your details</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -330,28 +346,39 @@ export function CheckoutForm({
         </div>
       )}
 
+      {/* Sticky bar: the total is always shown (never absent) next to the one next action. */}
       <PortalBottomAction>
-        {options.isPending || (needsSignIn && sessionPending) ? (
-          <CheckoutActionSkeleton />
-        ) : needsSignIn ? (
-          <CustomerSignInLink href={signInHref} className={CHECKOUT_ACTION_CLASS}>
-            <Smartphone className="h-4 w-4 shrink-0" aria-hidden /> Sign in with phone
-          </CustomerSignInLink>
-        ) : (
-          <button
-            type="submit"
-            data-football-kick
-            disabled={busy || !canPay || exceedsSlotLimit || noDepositWallet || totalMinor === null}
-            className={CHECKOUT_ACTION_CLASS}
-          >
-            {busy
-              ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden />
-              : <Lock className="h-4 w-4 shrink-0" aria-hidden />}
-            {options.data && !canPay
-              ? "Online booking unavailable"
-              : refreshingPrice ? "Updating prices…" : submitLabel(method, total, busy, bookingMoneyOn ? bookingMoney?.deposit : undefined)}
-          </button>
-        )}
+        <div className="flex w-full items-center gap-3">
+          <div className="min-w-0 shrink-0">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="truncate text-base font-bold tabular-nums">
+              {options.isPending ? "…" : total ?? "—"}
+            </p>
+          </div>
+          <div className="min-w-0 flex-1">
+            {options.isPending || (needsSignIn && sessionPending) ? (
+              <CheckoutActionSkeleton />
+            ) : needsSignIn ? (
+              <CustomerSignInLink href={signInHref} className={CHECKOUT_ACTION_CLASS}>
+                <Smartphone className="h-4 w-4 shrink-0" aria-hidden /> Sign in with phone
+              </CustomerSignInLink>
+            ) : (
+              <button
+                type="submit"
+                data-football-kick
+                disabled={busy || !canPay || exceedsSlotLimit || noDepositWallet || totalMinor === null}
+                className={CHECKOUT_ACTION_CLASS}
+              >
+                {busy
+                  ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden />
+                  : <Lock className="h-4 w-4 shrink-0" aria-hidden />}
+                {options.data && !canPay
+                  ? "Online booking unavailable"
+                  : refreshingPrice ? "Updating prices…" : submitLabel(method, total, busy, bookingMoneyOn ? bookingMoney?.deposit : undefined)}
+              </button>
+            )}
+          </div>
+        </div>
       </PortalBottomAction>
     </form>
   );

@@ -53,9 +53,9 @@ export default async function LandingPage() {
       />
       <HeroSection hero={hero} venueName={venue.name} slug={slug} timezone={slug ? venue.locale.timezone : undefined} />
       <HomeSectionReveal>
+        {sections.featuredGrounds.enabled && <FeaturedGroundsSection content={sections.featuredGrounds} slug={slug} />}
         <StatsStrip slug={slug} />
         {multi && sections.sportChips.enabled && <SportChipsSection content={sections.sportChips} slug={slug} />}
-        {sections.featuredGrounds.enabled && <FeaturedGroundsSection content={sections.featuredGrounds} slug={slug} />}
         {sections.amenities.enabled && <AmenitiesSection content={sections.amenities} />}
         {sections.howItWorks.enabled && <HowItWorksSection content={sections.howItWorks} slug={slug} />}
         {sections.visitUs.enabled && <VisitUsSection content={sections.visitUs} venue={venue} />}

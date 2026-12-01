@@ -8,9 +8,16 @@ import { useEffect, useState } from "react";
 export function Providers({
   children,
   themeStorageKey,
+  defaultTheme = "light",
 }: {
   children: React.ReactNode;
   themeStorageKey?: string;
+  /**
+   * Theme used when the visitor has no saved choice yet. A stored value
+   * (under `themeStorageKey`) always wins, so this only sets the first
+   * impression — the portal passes "pitch" for TurfOps brand colours.
+   */
+  defaultTheme?: string;
 }) {
   const [queryClient] = useState(
     () =>
@@ -37,7 +44,7 @@ export function Providers({
       <ThemeProvider
         attribute="class"
         storageKey={themeStorageKey}
-        defaultTheme="light"
+        defaultTheme={defaultTheme}
         enableSystem
         disableTransitionOnChange
         themes={["light", "dark", "pitch"]}

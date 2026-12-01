@@ -14,8 +14,10 @@ const LINKS = [
   { href: "/#visit", label: "Visit us", Icon: MapPin },
 ];
 
-/** The header's links for phones and small tablets, where the inline nav is hidden (the tab bar has Book and My bookings). */
-export function MobileMenu({ phone, bookHref }: { phone: string; bookHref: string }) {
+/** The header's links for phones and small tablets, where the inline nav is hidden.
+ *  Book / My bookings / Account live in the tab bar, so this menu only holds what
+ *  the tabs don't: How it works, Visit us, theme, sign-out and call. */
+export function MobileMenu({ phone }: { phone: string }) {
   const isAdmin = useIsAdmin();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -57,14 +59,10 @@ export function MobileMenu({ phone, bookHref }: { phone: string; bookHref: strin
         </div>
         <div className="mt-auto shrink-0 space-y-3 border-t border-white/10 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           {phone && (
-            <a href={`tel:${phone.replace(/\s/g, "")}`} className="flex items-center gap-2 text-sm opacity-85 hover:text-accent">
-              <Phone className="h-4 w-4" />{phone}
+            <a href={`tel:${phone.replace(/\s/g, "")}`} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-foreground hover:opacity-90">
+              <Phone className="h-4 w-4" />Call {phone}
             </a>
           )}
-          <Link href={bookHref} onClick={close} data-football-kick
-            className="flex h-11 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-accent-foreground hover:opacity-90">
-            Book now
-          </Link>
         </div>
       </SheetContent>
     </Sheet>

@@ -45,7 +45,8 @@ export function PwaInstallPrompt({ appName, manifest, paths, className }: {
   const pathname = usePathname();
   const titleId = useId();
   const storageKey = `turfops:install-snooze:${manifest}`;
-  const allowed = paths.includes(pathname);
+  // Paths are prefixes, so a dynamic page like /confirmation/<id> matches "/confirmation".
+  const allowed = paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
   const [offer, setOffer] = useState<Offer | null>(null);
   const [visibleFor, setVisibleFor] = useState<string>();
   const [dismissedFor, setDismissedFor] = useState<string>();

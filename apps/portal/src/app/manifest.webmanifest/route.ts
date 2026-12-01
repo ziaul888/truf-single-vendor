@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     display: "standalone",
     orientation: "portrait",
     background_color: "#0b2612",
-    theme_color: "#110d0c",
+    theme_color: "#0b2612",
     icons: appIcons(undefined, slug ? { turf: slug } : undefined),
   });
 }

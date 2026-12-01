@@ -10,16 +10,19 @@ const INPUT_CLASS =
 export function Field({
   label, id, error, hint, className, ...input
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; id: string; error?: string; hint?: string }) {
+  // Errors and hints are linked from the input, matching the sign-in form pattern
+  // (id="sign-in-address-error" + aria-describedby).
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className={className}>
       <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </label>
-      <input id={id} aria-invalid={!!error} className={INPUT_CLASS} {...input} />
+      <input id={id} aria-invalid={!!error} aria-describedby={describedBy} className={INPUT_CLASS} {...input} />
       {error ? (
-        <p className="mt-1 text-xs text-destructive">{error}</p>
+        <p id={`${id}-error`} className="mt-1 text-xs text-destructive">{error}</p>
       ) : (
-        hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        hint && <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   );

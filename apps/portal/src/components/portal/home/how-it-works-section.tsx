@@ -6,9 +6,9 @@ import { HomeSection } from "./home-section";
 
 export async function HowItWorksSection({ content, slug }: { content: WebsiteSections["howItWorks"]; slug?: string }) {
   return (
-    <HomeSection id="how">
+    <HomeSection id="how" className="py-4 sm:py-10">
       {/* A dark rounded panel inside the page, not a full-width band */}
-      <div className="rounded-3xl bg-sidebar p-5 text-sidebar-foreground sm:p-10">
+      <div className="rounded-3xl bg-sidebar p-4 text-sidebar-foreground sm:p-10">
         {content.badge && (
           <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold tracking-wider text-accent-foreground">
             {content.badge}

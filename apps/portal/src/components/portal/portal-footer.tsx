@@ -33,7 +33,22 @@ export function PortalFooter({ venue, social, bookHref, showBookingGuide }: {
 
   return (
     <footer className="border-t border-sidebar-border bg-sidebar text-sidebar-foreground max-lg:[&_a]:scroll-mb-[calc(var(--portal-action-height)+env(safe-area-inset-bottom)+0.5rem)]">
-      <div className="portal-safe-x mx-auto max-w-7xl md:px-6 lg:px-8">
+      {/* Phones: compact Call + Directions only — the full footer is desktop-only. */}
+      {(phone || mapHref) && (
+        <div className="portal-safe-x mx-auto flex max-w-7xl gap-3 py-3 md:hidden">
+          {phone && (
+            <a href={`tel:${phone}`} className={cn("flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-foreground hover:opacity-90", focusClass)}>
+              <Phone aria-hidden className="size-4 shrink-0" />Call
+            </a>
+          )}
+          {mapHref && (
+            <a href={mapHref} target="_blank" rel="noopener noreferrer" className={cn("flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-sidebar-border text-sm font-semibold hover:text-accent", focusClass)}>
+              <MapPin aria-hidden className="size-4 shrink-0 text-accent" />Directions
+            </a>
+          )}
+        </div>
+      )}
+      <div className="portal-safe-x mx-auto hidden max-w-7xl md:block md:px-6 lg:px-8">
         <div className={cn(
           "grid gap-y-5 py-6 md:gap-x-8 md:py-10 lg:gap-x-12",
           contacts.length ? "md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.7fr)_minmax(0,1fr)]" : "md:grid-cols-2",

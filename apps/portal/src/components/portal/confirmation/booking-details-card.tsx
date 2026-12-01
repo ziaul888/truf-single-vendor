@@ -2,7 +2,7 @@ import { Goal, Map } from "lucide-react";
 import type { PublicBooking } from "@/types/booking";
 import { fromMinorUnits } from "@/lib/ground-format";
 import { bookingSlots } from "@/lib/booking-slots";
-import { formatSlotDate, formatSlotRange, slotClockLabel, slotCountLabel, slotStartTime } from "@/lib/slot-format";
+import { formatSlotDate, formatSlotRange, slotCountLabel, slotStartTime, slotTimeLabel } from "@/lib/slot-format";
 import { FallbackImage } from "@/components/fallback-image";
 import { FormatBadge } from "@/components/portal/format-badge";
 import { PAYMENT_STATUS_LABEL, WALLET_NAME, hasBookingMoney, isUnderReview, type ConfirmationState } from "./confirmation-state";
@@ -75,13 +75,13 @@ export function BookingDetailsCard({
       <dl className={confirmationCardStatsClass}>
         <Stat label="Booking reference" value={b.bookingNumber} />
         <Stat label="Date" value={formatSlotDate(b.slot.date)} />
-        <Stat label={slots.length > 1 ? `Time · ${slotCountLabel(slots.length)}` : "Time"} value={formatSlotRange(slots, { hour12: false })} />
+        <Stat label={slots.length > 1 ? `Time · ${slotCountLabel(slots.length)}` : "Time"} value={formatSlotRange(slots)} />
       </dl>
 
       <dl className={confirmationCardTotalsClass}>
         {b.slots && slots.length > 1 ? (
           b.slots.map((s) => (
-            <Line key={slotStartTime(s)} label={slotClockLabel(s)} value={taka(s.price)} />
+            <Line key={slotStartTime(s)} label={slotTimeLabel(s)} value={taka(s.price)} />
           ))
         ) : (
           <Line label="Slot" value={taka(b.amount)} />

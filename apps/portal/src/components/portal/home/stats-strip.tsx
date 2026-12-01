@@ -16,7 +16,7 @@ export async function StatsStrip({ slug }: { slug?: string } = {}) {
   const stats: Stat[] = grounds.length === 1 ? singleGroundStats(grounds[0], hours) : venueStats(grounds, hours);
 
   return (
-    <HomeSection className="pb-0 sm:pb-0">
+    <HomeSection className="pb-0 pt-4 sm:pb-0 sm:pt-10">
       <ul className="grid grid-cols-2 overflow-hidden rounded-2xl border bg-card sm:grid-cols-4">
         {stats.map(({ Icon, value, label }) => (
           <li key={label} className="flex min-w-0 flex-col gap-2 px-3 py-3.5 even:border-l nth-[n+3]:border-t sm:gap-3 sm:border-l sm:nth-[n+3]:border-t-0 sm:first:border-l-0 sm:p-4 lg:flex-row lg:items-center lg:px-5">

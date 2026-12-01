@@ -94,7 +94,7 @@ function CustomerSignInDialog({ openedOnPage, dismiss, restoreFocus }: {
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogContent
         ref={dialogRef}
-        className="portal-sign-in-dialog max-w-md gap-5 overscroll-contain rounded-2xl bg-card p-5 sm:p-6"
+        className="portal-sign-in-dialog max-w-md gap-5 overscroll-contain rounded-2xl bg-card p-5 sm:p-6 max-md:inset-x-0 max-md:bottom-0 max-md:left-0 max-md:top-auto max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-t-2xl max-md:rounded-b-none max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}
       >
         <DialogHeader className="pr-10 max-lg:pr-10">

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Bell } from "lucide-react";
 import { useTurfPortal } from "@/components/portal/turf-portal-scope";
+import { PortalLink as Link } from "@/components/portal/turf-portal-scope";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ConfirmationSkeleton } from "@/components/portal/loading/confirmation-skeleton";
 import { clearPaymentReturn, getPublicBooking, paidBeforeLeaving, PortalApiError } from "@/lib/portal-bookings";
@@ -17,6 +19,7 @@ import { RefundStatus } from "./refund-status";
 import { customerBookingsKey } from "../account/use-customer-session";
 import { formatSlotDate } from "@/lib/slot-format";
 import { ConfirmationFrame } from "./confirmation-frame";
+import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
 
 const NOT_FOUND_BODY = "Use the link in your email, or open it from My bookings.";
 
@@ -79,6 +82,9 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
   }
 
   const state = confirmationState(booking, waitingForPayment);
+  // Stripe polling gave up after ~20s and the payment still hasn't shown up: say so
+  // instead of going silent (the hero switches from "Confirming" to "Waiting for payment").
+  const paymentStalled = paidBefore !== null && !!booking && !paymentLanded(booking, paidBefore) && polls > MAX_POLLS;
   const onUpdated = (updated: PublicBooking) => {
     queryClient.setQueryData(queryKey, updated);
     void queryClient.invalidateQueries({ queryKey: customerBookingsKey(slug) });
@@ -86,14 +92,31 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
   const refresh = () => { void refetch(); };
   const deadline = booking.cancellation?.deadline;
   const contact = venuePhone ? `tel:${venuePhone.replace(/[^+\d]/g, "")}` : venueEmail ? `mailto:${venueEmail}` : null;
+  const showPayNow = booking.canPay && state !== "confirming";
+  const cancelControl =
+    booking.cancelRequested && state === "verifying" ? (
+      <RequestCancel booking={booking} token={token} onRequested={onUpdated} onStale={refresh} />
+    ) : booking.canCancel && state !== "confirming" ? (
+      <CancelBooking booking={booking} token={token} onCancelled={onUpdated} onStale={refresh} />
+    ) : booking.canRequestCancel ? (
+      <RequestCancel booking={booking} token={token} onRequested={onUpdated} onStale={refresh} />
+    ) : deadline && state !== "confirming" ? (
+      <div className="mt-3 rounded-lg border p-3 text-sm">
+        <p>Contact the venue to cancel this booking.</p>
+        {contact && <a href={contact} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Contact venue</a>}
+      </div>
+    ) : null;
 
   return (
     <ConfirmationFrame>
       <ConfirmationHero state={state} booking={booking} />
+      {paymentStalled && (
+        <p role="status" className="mx-auto mt-4 max-w-lg rounded-lg border bg-muted/40 p-4 text-center text-sm">
+          Still processing — your payment hasn&apos;t shown up yet. Check again in a moment.{" "}
+          <button type="button" onClick={() => refetch()} className="font-semibold underline underline-offset-4">Check again</button>
+        </p>
+      )}
       <BookingDetailsCard booking={booking} state={state} venueName={venueName}>
-        {booking.canPay && state !== "confirming" && (
-          <PayNow booking={booking} token={token} onNothingDue={() => refetch()} />
-        )}
         <BalancePayment booking={booking} token={token} onUpdated={onUpdated} onStale={refresh} />
         <RefundStatus booking={booking} />
         {deadline && !booking.cancelRequested && (
@@ -101,19 +124,63 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
             Online cancellation deadline {formatSlotDate(deadline.date)} · {deadline.time} venue time.
           </p>
         )}
-        {booking.cancelRequested && state === "verifying" ? (
-          <RequestCancel booking={booking} token={token} onRequested={onUpdated} onStale={refresh} />
-        ) : booking.canCancel && state !== "confirming" ? (
-          <CancelBooking booking={booking} token={token} onCancelled={onUpdated} onStale={refresh} />
-        ) : booking.canRequestCancel ? (
-          <RequestCancel booking={booking} token={token} onRequested={onUpdated} onStale={refresh} />
-        ) : deadline && state !== "confirming" ? (
-          <div className="mt-3 rounded-lg border p-3 text-sm">
-            <p>Contact the venue to cancel this booking.</p>
-            {contact && <a href={contact} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Contact venue</a>}
-          </div>
-        ) : null}
       </BookingDetailsCard>
+      {/* After a booking, offer booking-update notifications once. The signed link
+          carries no customer session, so enrolment itself lives in My bookings —
+          this card just points there, and stays dismissed for this booking. */}
+      {["reserved", "verifying", "confirmed", "unpaid"].includes(state) && (
+        <PostBookingPushNudge bookingId={booking.id} />
+      )}
+      {/* Primary actions pinned to a sticky bottom bar instead of mid-page buttons only.
+          The balance form stays in the card above — it is a form, not a single action. */}
+      {(showPayNow || cancelControl) && (
+        <PortalBottomAction>
+          <div className="flex w-full flex-col gap-2">
+            {showPayNow && <PayNow booking={booking} token={token} onNothingDue={() => refetch()} />}
+            {cancelControl}
+          </div>
+        </PortalBottomAction>
+      )}
     </ConfirmationFrame>
+  );
+}
+
+function PostBookingPushNudge({ bookingId }: { bookingId: string }) {
+  const storageKey = `turfops:push-nudge:${bookingId}`;
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (dismissed) return null;
+  function dismiss() {
+    try {
+      localStorage.setItem(storageKey, "1");
+    } catch {
+      // Keep it dismissed for this visit even when browser storage is unavailable.
+    }
+    setDismissed(true);
+  }
+  return (
+    <section aria-label="Booking updates" className="mx-auto mt-4 flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+      <div className="min-w-0 flex-1 basis-48">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Bell aria-hidden className="size-4 shrink-0" /> Get booking updates
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Turn on browser notifications to hear when your booking is confirmed and when a payment is due.
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={dismiss} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          Not now
+        </button>
+        <Link href="/my-bookings" onClick={dismiss} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          Enable notifications
+        </Link>
+      </div>
+    </section>
   );
 }

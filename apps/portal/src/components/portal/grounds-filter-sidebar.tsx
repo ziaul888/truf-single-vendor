@@ -4,12 +4,17 @@ import { cn } from "@/lib/utils";
 import { FORMATS } from "@/types/ground";
 import { FORMAT_LABEL } from "@/lib/portal-stub-data";
 import { FilterMenu } from "@/components/features/filter-menu";
+import { GroundsFilterSheet } from "./grounds-filter-sheet";
 import { SPORT_META, SPORTS, SURFACE_LABEL, SURFACES } from "./sports";
 import { groundsHref, type GroundsQuery } from "./grounds-query";
 
 // Every option is a link, so the URL can be shared. Keying the menu by the active filters closes
 // it when an option is picked; from md up, filtering also works without JavaScript.
 export function GroundsFilterSidebar({ query, layout }: { query: GroundsQuery; layout?: "menu" | "panel" }) {
+  // Phones get the filter sheet (draft + Apply/Clear); desktop keeps the
+  // instant-link sidebar. FilterMenu itself is shared with admin, so the
+  // mobile change lives here, in the portal only.
+  if (layout === "menu") return <GroundsFilterSheet query={query} />;
   const anyFilter = Boolean(query.sport || query.format || query.surface);
   const activeCount = [query.sport, query.format, query.surface].filter(Boolean).length;
   return (

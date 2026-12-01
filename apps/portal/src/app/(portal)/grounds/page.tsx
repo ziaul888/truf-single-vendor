@@ -3,7 +3,7 @@ import { turfPortalPath } from "@/lib/turf-portal-path";
 import { FallbackImage } from "@/components/fallback-image";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getPublicSlots, listPublicGrounds } from "@/services/portal-grounds";
+import { getPublicSlots, listPublicGroundsWithStatus } from "@/services/portal-grounds";
 import { getPublicVenue } from "@/services/website-settings";
 import { getTurfPortalSlug } from "@/services/turf-portal-request";
 import { socialMetadata } from "@/lib/seo";
@@ -33,20 +33,24 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
   const slug = await getTurfPortalSlug();
   const query = parseGroundsQuery(await searchParams);
   // A venue with one ground has nothing to choose from: go straight to its slots (keeping the date).
-  const all = await listPublicGrounds({}, slug);
+  // A failed load is not an empty venue: show a retry state instead of "no grounds".
+  const allResult = await listPublicGroundsWithStatus({}, slug);
+  if (allResult.failed) return <GroundsLoadError />;
+  const all = allResult.grounds;
   if (all.length === 1) redirect(turfPortalPath(slug, `/grounds/${all[0].id}${query.date ? `?date=${query.date}` : ""}`));
   const { sport, format, surface } = query;
   const filtered = Boolean(sport || format || surface);
-  const [list, venue] = await Promise.all([
-    filtered ? listPublicGrounds({ sport, format, surface }, slug) : all,
+  const [listResult, venue] = await Promise.all([
+    filtered ? listPublicGroundsWithStatus({ sport, format, surface }, slug) : allResult,
     getPublicVenue(slug),
   ]);
-  const sorted = sortGrounds(list, query.sort);
+  if (listResult.failed) return <GroundsLoadError />;
+  const sorted = sortGrounds(listResult.grounds, query.sort);
   const today = venueToday(0, venue.locale.timezone);
   const date = query.date ?? today;
   const freeByGround = await freeSlotsFor(sorted.map((g) => g.id), date, slug);
   // Grounds with free slots come first while preserving the chosen sort within each group.
-  const hasFree = (id: string) => freeByGround[id].length > 0;
+  const hasFree = (id: string) => (freeByGround[id] ?? []).length > 0;
   const grounds = sorted.sort((a, b) => Number(hasFree(b.id)) - Number(hasFree(a.id)));
 
   return (
@@ -112,7 +116,7 @@ export default async function GroundsPage({ searchParams }: { searchParams: Sear
                     <Link
                       href={`/grounds/${g.id}${query.date ? `?date=${date}` : ""}`}
                       data-football-kick
-                      className="inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 md:min-h-8"
+                      className="inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
                     >
                       View ground
                     </Link>
@@ -145,11 +149,30 @@ function ResultsHeader({ count, query, venueName }: { count: number; query: Grou
   );
 }
 
-/** Each ground's available slots on one day, fetched in parallel. */
-async function freeSlotsFor(groundIds: string[], date: string, slug?: string): Promise<Record<string, PublicSlot[]>> {
+/** Each ground's available slots on one day, fetched in parallel. null per ground = that load failed, not "no slots". */
+async function freeSlotsFor(groundIds: string[], date: string, slug?: string): Promise<Record<string, PublicSlot[] | null>> {
   const entries = await Promise.all(groundIds.map(async (id) => {
     const slots = await getPublicSlots(id, date, slug, { forSearch: true });
-    return [id, slots.filter((slot) => slot.available)] as const;
+    return [id, slots === null ? null : slots.filter((slot) => slot.available)] as const;
   }));
   return Object.fromEntries(entries);
+}
+
+/** Shown when turf-api can't be reached — deliberately different from the "no grounds" empty state. */
+function GroundsLoadError() {
+  return (
+    <div className="portal-safe-x mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+      <h1 className="mb-3 text-2xl font-extrabold tracking-tight">Grounds</h1>
+      <div className="rounded-xl border bg-card p-6 text-center sm:p-10">
+        <p role="alert" className="font-semibold">Couldn’t load grounds</p>
+        <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+        <Link
+          href="/grounds"
+          className="mt-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+        >
+          Try again
+        </Link>
+      </div>
+    </div>
+  );
 }

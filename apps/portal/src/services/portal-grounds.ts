@@ -72,6 +72,31 @@ export async function listPublicGrounds(filters: GroundFilters = {}, slug?: stri
   }
 }
 
+export interface GroundsLoadResult {
+  grounds: Ground[];
+  /** True when turf-api couldn't be reached — not the same as "no grounds". */
+  failed: boolean;
+}
+
+/**
+ * Same read as listPublicGrounds, but reports failure instead of swallowing
+ * it as an empty list, so pages can show a "couldn't load, try again" state.
+ */
+export async function listPublicGroundsWithStatus(filters: GroundFilters = {}, slug?: string): Promise<GroundsLoadResult> {
+  const query = new URLSearchParams({ limit: "100" });
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  query.sort();
+  try {
+    const grounds = await getCachedGrounds(query.toString(), slug);
+    if (!grounds) notFound();
+    return { grounds, failed: false };
+  } catch (err) {
+    if (slug) throw err;
+    console.error("Failed to load grounds from turf-api", err);
+    return { grounds: [], failed: true };
+  }
+}
+
 /**
  * Where "Book now" goes: straight to the ground's slots when the venue has just one, else the list.
  * Linking there directly avoids /grounds' loading screen flashing before its redirect.
@@ -115,12 +140,12 @@ const getCachedSearchSlots = cache(unstable_cache(
   SEARCH_SLOTS_CACHE,
 ));
 
-/** Reuse search results by turf, ground and date. Checkout reads availability live. */
-export async function getPublicSlots(groundId: string, date: string, slug?: string, { forSearch = false } = {}): Promise<PublicSlot[]> {
+/** Cache search results briefly and read live at checkout. Null means the API could not load the slots. */
+export async function getPublicSlots(groundId: string, date: string, slug?: string, { forSearch = false } = {}): Promise<PublicSlot[] | null> {
   try {
     return await (forSearch ? getCachedSearchSlots : fetchPublicSlots)(groundId, date, slug);
   } catch (err) {
     console.error("Failed to load slots from turf-api", err);
-    return [];
+    return null;
   }
 }

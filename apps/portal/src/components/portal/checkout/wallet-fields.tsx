@@ -21,8 +21,14 @@ export function WalletFields({
   register: UseFormRegister<CheckoutFormValues>; errors: FieldErrors<CheckoutFormValues>;
 }) {
   const name = WALLET_LABEL[method];
+  const amount = bookingMoney ? bookingMoney.deposit : (total ?? "the total");
   return (
     <div className="mt-4 space-y-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
+      <ol className="space-y-1 text-sm">
+        <li><span className="font-semibold">1.</span> Send <strong>{amount}</strong> to <strong className="font-mono">{number}</strong> ({name}) from your {name} app.</li>
+        <li><span className="font-semibold">2.</span> Enter the TrxID and the number you sent it from below.</li>
+        <li><span className="font-semibold">3.</span> Wait for the venue to verify it — your booking stays under review until then.</li>
+      </ol>
       {bookingMoney ? (
         <>
           <p className="text-sm font-semibold">
@@ -30,11 +36,15 @@ export function WalletFields({
           </p>
           <p className="text-sm">
             Send the booking money <strong>{bookingMoney.deposit}</strong> (not the full total) to{" "}
-            <strong className="font-mono">{number}</strong> ({name}). Then enter the transaction ID from your {name} app.
+            <strong className="font-mono">{number}</strong> ({name}). The deposit is {bookingMoney.percent}% of the total including the service fee.
+            Then enter the transaction ID from your {name} app.
             The venue checks the payment.
             {bookingMoney.deadlineLabel
               ? <> Submit the remaining {bookingMoney.balance} before <strong>{bookingMoney.deadlineLabel}</strong>. If you miss the deadline, the venue keeps the advance and releases the slot.</>
               : <> The rest, {bookingMoney.balance}, is paid in cash at the venue.</>}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            While your payment is under review the venue confirms your booking — you can&apos;t cancel it directly until the review is done.
           </p>
         </>
       ) : (

@@ -1,5 +1,6 @@
 import { PortalLink as Link } from "@/components/portal/turf-portal-scope";
 import { turfPortalPath } from "@/lib/turf-portal-path";
+import { addDays } from "@/lib/slot-format";
 import { PortalDatePicker } from "./portal-date-picker";
 import { PortalSearchForm } from "./portal-search-form";
 import { groundsHref, type GroundsQuery } from "./grounds-query";
@@ -22,6 +23,9 @@ export function GroundsDateBar({ query, filters, slug, today }: { query: Grounds
           id="grounds-date"
           label="Grounds date"
           min={today}
+          // Same 7-day window as the slot picker and the home search: far-future
+          // dates can't be picked just to land on "No times available".
+          max={addDays(today, 6)}
           defaultValue={date}
           className="flex-1 rounded-md border bg-background px-3 py-1 sm:flex-none"
         />
@@ -29,7 +33,7 @@ export function GroundsDateBar({ query, filters, slug, today }: { query: Grounds
           query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null,
         )}
         {query.sort !== "recommended" && <input type="hidden" name="sort" value={query.sort} />}
-        <button type="submit" className="min-h-11 shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 md:min-h-8">
+        <button type="submit" className="min-h-11 shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
           Show slots
         </button>
       </div>

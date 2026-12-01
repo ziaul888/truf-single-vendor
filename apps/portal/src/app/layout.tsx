@@ -31,7 +31,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={inter.className}>
         <Script id="turfops-install-capture" strategy="beforeInteractive">{pwaInstallCapture}</Script>
-        <Providers themeStorageKey="portal-theme">
+        <Providers themeStorageKey="portal-theme" defaultTheme="pitch">
           {children}
           {/* Full screen on a phone, toasts clear the status bar. */}
           <Toaster richColors position="top-right" mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }} />

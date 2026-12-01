@@ -28,11 +28,23 @@ const STATUS: Record<CustomerBooking["status"], { label: string; cls: string }> 
   cancelled: { label: "Cancelled", cls: "bg-destructive/15 text-destructive" },
 };
 
+// Client-side only: filters the bookings already loaded for the current scope.
+type StatusFilter = "all" | CustomerBooking["status"];
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "completed", label: "Completed" },
+  { value: "no_show", label: "No-show" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
 /** Signed in: every booking made with this phone. Signed out: sign in, or use the email link. */
 export function MyBookingsView() {
   const session = useCustomerSession();
   const signOut = useCustomerSignOut();
   const [scope, setScope] = useState<Scope>("upcoming");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   if (session.isPending) {
     return <MyBookingsSkeleton />;
@@ -61,19 +73,30 @@ export function MyBookingsView() {
 
       <div role="tablist" className="mt-6 inline-flex rounded-lg border p-1">
         {(["upcoming", "past"] as const).map((s) => (
-          <button key={s} role="tab" type="button" aria-selected={scope === s} onClick={() => setScope(s)}
-            className={cn("min-h-11 rounded-md px-4 py-1.5 text-sm font-semibold capitalize md:min-h-8", scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+          <button key={s} role="tab" type="button" aria-selected={scope === s} onClick={() => { setScope(s); setStatusFilter("all"); }}
+            className={cn("min-h-11 rounded-md px-4 py-1.5 text-sm font-semibold capitalize", scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
             {s}
           </button>
         ))}
       </div>
 
-      <BookingList key={scope} scope={scope} />
+      {/* Status filter: horizontal chips over the bookings already loaded for this scope. */}
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        {STATUS_FILTERS.map(({ value, label }) => (
+          <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}
+            className={cn("inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-semibold",
+              statusFilter === value ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <BookingList key={scope} scope={scope} statusFilter={statusFilter} />
     </div>
   );
 }
 
-function BookingList({ scope }: { scope: Scope }) {
+function BookingList({ scope, statusFilter }: { scope: Scope; statusFilter: StatusFilter }) {
   const slug = useTurfPortal()?.slug;
   const q = useInfiniteQuery({
     queryKey: [...customerBookingsKey(slug), scope],
@@ -82,6 +105,7 @@ function BookingList({ scope }: { scope: Scope }) {
     getNextPageParam: (last) => (last.page * last.limit < last.total ? last.page + 1 : undefined),
   });
   const rows = q.data?.pages.flatMap((p) => p.data) ?? [];
+  const filteredRows = statusFilter === "all" ? rows : rows.filter((b) => b.status === statusFilter);
 
   if (q.isPending) return <BookingRowsSkeleton />;
   if (!q.data && q.isError) {
@@ -102,10 +126,17 @@ function BookingList({ scope }: { scope: Scope }) {
       </div>
     );
   }
+  if (filteredRows.length === 0) {
+    return (
+      <div className="mt-8 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+        No {STATUS[statusFilter as CustomerBooking["status"]].label.toLowerCase()} bookings in this list.
+      </div>
+    );
+  }
 
   return (
     <div className="mt-6 space-y-3">
-      {rows.map((b) => <BookingRow key={b.id} booking={b} />)}
+      {filteredRows.map((b) => <BookingRow key={b.id} booking={b} />)}
       {q.hasNextPage && (
         <button type="button" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}
           className="w-full rounded-lg border py-2.5 text-sm font-medium hover:bg-muted">

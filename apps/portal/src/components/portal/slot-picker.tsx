@@ -13,7 +13,7 @@ import type { Ground } from "@/types/api";
 import type { PublicClosure, PublicSlot } from "@/types/slot";
 import { formatPeakRanges } from "@/lib/ground-format";
 import {
-  addDays, formatSlotsParam, slotClockLabel, slotCountLabel, slotStartTime, venueToday,
+  addDays, formatSlotRange, formatSlotsParam, slotClockLabel, slotCountLabel, slotEndHours, slotStartHours, slotStartTime, venueToday,
 } from "@/lib/slot-format";
 import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
 import { takaLabel } from "@/components/portal/checkout/checkout-totals";
@@ -38,6 +38,11 @@ function usePublicSlots(groundId: string, from: string, to: string, slug?: strin
       return json.data;
     },
     staleTime: 30_000,
+    // Availability changes as other customers book: refresh when the tab
+    // regains focus and poll while the picker is on screen, so a slot taken
+    // meanwhile surfaces here instead of failing at checkout.
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   });
 }
 
@@ -89,6 +94,11 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
   const serviceFee = options?.serviceFee ?? null;
   const atLimit = selected.length >= maxSlots;
   const peakHours = formatPeakRanges(ground.peakRanges ?? []);
+  // Back-to-back slots merge into one time range at checkout; a gap (e.g. 6 PM
+  // and 9 PM) is still one booking, so warn instead of blocking.
+  const contiguous =
+    selected.length <= 1 ||
+    selected.every((slot, i) => i === 0 || slotStartHours(slot) === slotEndHours(selected[i - 1]));
 
   function pickDate(iso: string) {
     if (iso === activeDate) return;
@@ -200,6 +210,11 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
           {selected.length > maxSlots && (
             <p role="alert" className="mt-2 text-xs text-destructive">The booking limit changed. Remove slots to continue.</p>
           )}
+          {selected.length > 1 && !contiguous && (
+            <p role="status" className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              Your selected times aren’t back-to-back — {formatSlotRange(selected)} — so they’ll be booked as separate times in one booking.
+            </p>
+          )}
         </section>
       </div>
 
@@ -280,41 +295,52 @@ function HourGrid({
 }: {
   slots: PublicSlot[]; selected: string[]; atLimit: boolean; onPick: (time: string) => void;
 }) {
+  // The public API only says whether a slot is free, never why it isn't
+  // (held / booked / blocked are not distinguished for customers), so
+  // unavailable slots are a count, not a wall of identical line-through chips.
+  const unavailableCount = slots.filter((slot) => !slot.available).length;
+  const availableSlots = slots.filter((slot) => slot.available);
   return (
-    <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4">
-      {slots.map((slot) => {
-        const { available, isPeak } = slot;
-        const time = slotStartTime(slot);
-        const isSelected = selected.includes(time);
-        // At the limit only the picked slots stay tappable (to take one off).
-        const limited = available && atLimit && !isSelected;
-        return (
-          <button
-            key={time}
-            type="button"
-            data-football-kick
-            aria-pressed={isSelected}
-            disabled={!available || limited}
-            onClick={() => onPick(time)}
-            className={cn(
-              "flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-2 text-xs transition-colors",
-              !available && "cursor-not-allowed bg-muted/50 text-muted-foreground",
-              limited && "cursor-not-allowed opacity-50",
-              available && !isSelected && !limited && "hover:border-primary/60 hover:bg-primary/5",
-              isSelected && "border-primary bg-primary text-primary-foreground",
-              FOCUS_RING,
-            )}
-          >
-            <span className={cn("font-semibold tabular-nums @md:text-sm", !available && "line-through")}>{slotClockLabel(slot)}</span>
-            <span className={cn("flex items-center gap-1 tabular-nums", !isSelected && "text-muted-foreground")}>
-              {available && isPeak && (
-                <><Zap className={cn("size-3 shrink-0", !isSelected && "text-primary")} aria-hidden /><span className="sr-only">Peak rate</span></>
+    <div>
+      <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @xl:grid-cols-4">
+        {availableSlots.map((slot) => {
+          const { isPeak } = slot;
+          const time = slotStartTime(slot);
+          const isSelected = selected.includes(time);
+          // At the limit only the picked slots stay tappable (to take one off).
+          const limited = atLimit && !isSelected;
+          return (
+            <button
+              key={time}
+              type="button"
+              data-football-kick
+              aria-pressed={isSelected}
+              disabled={limited}
+              onClick={() => onPick(time)}
+              className={cn(
+                "flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-2 text-xs transition-colors",
+                limited && "cursor-not-allowed opacity-50",
+                !isSelected && !limited && "hover:border-primary/60 hover:bg-primary/5",
+                isSelected && "border-primary bg-primary text-primary-foreground",
+                FOCUS_RING,
               )}
-              {available ? <SlotPrice slot={slot} formatPrice={takaLabel} /> : "Unavailable"}
-            </span>
-          </button>
-        );
-      })}
+            >
+              <span className="font-semibold tabular-nums @md:text-sm">{slotClockLabel(slot)}</span>
+              <span className={cn("flex items-center gap-1 tabular-nums", !isSelected && "text-muted-foreground")}>
+                {isPeak && (
+                  <><Zap className={cn("size-3 shrink-0", !isSelected && "text-primary")} aria-hidden /><span className="sr-only">Peak rate</span></>
+                )}
+                <SlotPrice slot={slot} formatPrice={takaLabel} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {unavailableCount > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {unavailableCount} {unavailableCount === 1 ? "slot" : "slots"} unavailable for this date.
+        </p>
+      )}
     </div>
   );
 }

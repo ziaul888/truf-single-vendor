@@ -36,7 +36,7 @@ export async function HeroSection({ hero, venueName, slug, timezone }: {
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-sidebar/10 to-sidebar/70" />
         <OpenNow grounds={grounds} timezone={timezone} />
       </div>
-      <div className={cn("portal-safe-x relative w-full pb-4 pt-16 md:px-6 md:pb-10 md:pt-4 lg:px-8", styles.bookingCard)}>
+      <div className={cn("portal-safe-x relative w-full pb-3 pt-10 md:px-6 md:pb-10 md:pt-4 lg:px-8", styles.bookingCard)}>
         <BookingCard grounds={grounds} single={single} venueName={venueName} slug={slug} timezone={timezone} />
       </div>
     </section>
@@ -90,13 +90,13 @@ function BookingCard({ grounds, single, venueName, slug, timezone }: {
       restoreOnBack
       action={turfPortalPath(slug, single ? `/grounds/${single.id}` : "/grounds")}
       className={cn(
-        "mx-auto max-w-3xl rounded-2xl border border-sidebar-foreground/30 p-4 text-sidebar-foreground shadow-2xl inset-shadow-[0_1px_0_rgb(255_255_255_/_0.18)] md:rounded-3xl md:p-5",
+        "mx-auto max-w-3xl rounded-2xl border border-sidebar-foreground/30 p-3 text-sidebar-foreground shadow-2xl inset-shadow-[0_1px_0_rgb(255_255_255_/_0.18)] sm:p-4 md:rounded-3xl md:p-5",
         searchStyles.panel,
       )}
     >
-      <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="mb-2 flex items-end justify-between gap-3 sm:mb-3">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1>
+          <h1 className="truncate text-lg font-extrabold tracking-tight sm:text-2xl">{title}</h1>
           {subtitle && <p className="truncate text-xs text-sidebar-foreground/90">{subtitle}</p>}
         </div>
         {price && (
@@ -115,7 +115,7 @@ function BookingCard({ grounds, single, venueName, slug, timezone }: {
         <PortalDatePicker
           label="Booking date"
           caption="Date"
-          className={cn("min-h-14 w-full rounded-xl border bg-card px-3 py-2 text-card-foreground", !single && "col-span-2 md:col-span-4")}
+          className={cn("min-h-12 w-full rounded-xl border bg-card px-3 py-2 text-card-foreground md:min-h-14", !single && "col-span-2 md:col-span-4")}
           min={today}
           max={addDays(today, 6)}
           defaultValue={today}
