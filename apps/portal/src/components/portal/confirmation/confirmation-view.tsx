@@ -122,14 +122,12 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
             Online cancellation deadline {formatSlotDate(deadline.date)} · {deadline.time} venue time.
           </p>
         )}
+        {cancelControl}
       </BookingDetailsCard>
-      {/* Primary actions pinned to a sticky bottom bar instead of mid-page buttons only.
-          The balance form stays in the card above — it is a form, not a single action. */}
-      {(showPayNow || cancelControl) && (
+      {showPayNow && (
         <PortalBottomAction>
-          <div className="flex w-full flex-col gap-2">
-            {showPayNow && <PayNow booking={booking} token={token} onNothingDue={() => refetch()} />}
-            {cancelControl}
+          <div className="w-full">
+            <PayNow booking={booking} token={token} onNothingDue={() => refetch()} />
           </div>
         </PortalBottomAction>
       )}

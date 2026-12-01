@@ -17,13 +17,14 @@ import {
 export function StatusCell({ booking, onCancel, triggerClassName = "h-7 w-32 text-xs" }: {
   booking: Booking;
   onCancel: (b: Booking) => void;
-  /** The phone card list passes a taller trigger. */
+  /** The phone card list fits the trigger to its label. */
   triggerClassName?: string;
 }) {
   const confirm = useConfirmBooking();
+  const statusLabel = BOOKING_STATUS_LABEL[booking.status];
 
   if (!isCancellable(booking)) {
-    return <Badge variant={bookingStatusVariant(booking.status)}>{BOOKING_STATUS_LABEL[booking.status]}</Badge>;
+    return <Badge variant={bookingStatusVariant(booking.status)}>{statusLabel}</Badge>;
   }
 
   // bKash / Nagad payments are verified from Confirm Bookings or the detail page, where the TrxID shows.
@@ -43,7 +44,7 @@ export function StatusCell({ booking, onCancel, triggerClassName = "h-7 w-32 tex
 
   return (
     <Select value={booking.status} onValueChange={handleChange} disabled={confirm.isPending}>
-      <SelectTrigger className={triggerClassName}>
+      <SelectTrigger className={triggerClassName} aria-label={`Booking status: ${statusLabel}`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

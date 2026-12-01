@@ -262,7 +262,7 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
 }
 
 /**
- * One date at a time: a large centered card with previous/next arrows,
+ * One date at a time with previous/next arrows,
  * swipe support, and tappable dots + "N of 7" below. The active date is
  * derived from `active`, so the "See {next available date}" jump and the
  * `initialDate` preselection keep working through `onPick`.
@@ -316,22 +316,21 @@ function DateSlider({
           disabled={activeIndex === 0}
           onClick={() => goTo(activeIndex - 1)}
           className={cn(
-            "grid size-12 shrink-0 place-items-center rounded-full border bg-background transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40",
+            "grid size-11 shrink-0 place-items-center rounded-full border bg-background transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40",
             FOCUS_RING,
           )}
         >
-          <ChevronLeft className="size-5" aria-hidden />
+          <ChevronLeft className="size-4" aria-hidden />
         </button>
         <div
           aria-live="polite"
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
           onPointerCancel={() => { startX.current = null; }}
-          className="flex min-h-24 min-w-0 flex-1 touch-pan-y select-none flex-col items-center justify-center rounded-2xl border border-primary bg-primary px-2 py-3 text-primary-foreground"
+          className="flex min-h-14 min-w-0 flex-1 touch-pan-y select-none flex-col items-center justify-center gap-0.5 rounded-xl border border-primary bg-primary px-2 py-1.5 text-primary-foreground"
         >
-          <span className="text-sm font-medium">{activeIndex === 0 ? "Today" : date.dow}</span>
-          <span className="text-4xl font-extrabold leading-tight tabular-nums">{date.day}</span>
-          <span className="text-sm">{date.mon}</span>
+          <span aria-hidden className="text-xs font-medium leading-tight">{activeIndex === 0 ? "Today" : date.dow}</span>
+          <span aria-hidden className="text-lg font-extrabold leading-tight tabular-nums">{date.day} {date.mon}</span>
           <span className="sr-only">{activeIndex === 0 ? `Today, ${date.label}` : date.label}</span>
         </div>
         <button
@@ -340,14 +339,14 @@ function DateSlider({
           disabled={activeIndex === dates.length - 1}
           onClick={() => goTo(activeIndex + 1)}
           className={cn(
-            "grid size-12 shrink-0 place-items-center rounded-full border bg-background transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40",
+            "grid size-11 shrink-0 place-items-center rounded-full border bg-background transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40",
             FOCUS_RING,
           )}
         >
-          <ChevronRight className="size-5" aria-hidden />
+          <ChevronRight className="size-4" aria-hidden />
         </button>
       </div>
-      <div className="mt-3 flex items-center justify-center gap-2" aria-label={`${activeIndex + 1} of ${dates.length} dates`}>
+      <div className="mt-1 flex items-center justify-center gap-1">
         {dates.map((d, i) => (
           <button
             key={d.iso}
@@ -355,12 +354,13 @@ function DateSlider({
             onClick={() => goTo(i)}
             aria-label={i === 0 ? `Go to Today, ${d.label}` : `Go to ${d.label}`}
             aria-current={i === activeIndex}
-            className={cn(
-              "h-2 rounded-full transition-all",
-              i === activeIndex ? "w-6 bg-primary" : "w-2 bg-muted-foreground/40",
-              FOCUS_RING,
-            )}
-          />
+            className={cn("grid size-6 shrink-0 place-items-center rounded-md", FOCUS_RING)}
+          >
+            <span aria-hidden className={cn(
+              "h-1.5 rounded-full",
+              i === activeIndex ? "w-4 bg-primary" : "w-1.5 bg-muted-foreground/40",
+            )} />
+          </button>
         ))}
         <span className="ml-1 text-xs font-semibold text-muted-foreground" aria-hidden>
           {activeIndex + 1} of {dates.length}

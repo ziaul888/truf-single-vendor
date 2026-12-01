@@ -18,11 +18,12 @@ export default function GroundDetailLoading() {
         <aside className="min-w-0 lg:col-start-2 lg:row-span-2">
           <div className="rounded-2xl border bg-card p-4">
             <SkeletonLine className="h-6 w-32" />
-            <div className="mt-4 grid grid-cols-4 gap-2">
-              {[0, 1, 2, 3, 4, 5, 6].map((index) => (
-                <SkeletonBlock key={index} className="h-16 rounded-xl" />
-              ))}
+            <div className="mt-4 flex items-center gap-2">
+              <SkeletonBlock className="size-11 shrink-0 rounded-full" />
+              <SkeletonBlock className="h-14 flex-1 rounded-xl" />
+              <SkeletonBlock className="size-11 shrink-0 rounded-full" />
             </div>
+            <SkeletonLine className="mx-auto mt-1 h-6 w-24" />
             <div className="mt-4 grid grid-cols-2 gap-2">
               {[0, 1, 2, 3, 4, 5].map((index) => (
                 <SkeletonBlock key={index} className="h-16 rounded-xl" />

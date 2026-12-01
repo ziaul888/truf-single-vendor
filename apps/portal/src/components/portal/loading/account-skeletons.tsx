@@ -5,20 +5,12 @@ import { SkeletonLine } from "./skeleton-line";
 export const accountPageClass = "portal-safe-x mx-auto max-w-3xl py-5 sm:px-6 sm:py-12 lg:px-8";
 export const accountCardClass = "rounded-2xl border bg-card p-4 sm:p-6";
 
-/** My bookings while the session loads: title and links, the Upcoming / Past tabs and a few booking rows. */
+/** My bookings while the session loads: title, the Upcoming / Past tabs and a few booking rows. */
 export function MyBookingsSkeleton({ className }: { className?: string }) {
   return (
     <div className={cn(accountPageClass, className)} role="status" aria-label="Loading your bookings">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <SkeletonLine className="h-8 w-48 sm:h-9" />
-          <SkeletonLine className="mt-1 w-64 max-w-full" />
-        </div>
-        <div className="flex items-center gap-4">
-          <SkeletonLine className="w-12" />
-          <SkeletonLine className="w-14" />
-        </div>
-      </div>
+      <SkeletonLine className="h-8 w-48 sm:h-9" />
+      <SkeletonLine className="mt-1 w-64 max-w-full" />
       <div className="mt-6 inline-flex gap-1 rounded-lg border p-1">
         <SkeletonBlock className="h-11 w-24 rounded-md md:h-8" />
         <SkeletonBlock className="h-11 w-16 rounded-md md:h-8" />

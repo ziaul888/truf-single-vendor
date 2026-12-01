@@ -17,9 +17,7 @@ import { RefundBadge } from "./refund-badge";
 import { RepeatBadge } from "./repeat-badge";
 import { WalletBadge } from "./wallet-payment-info";
 
-/** Equal shares of the line, so the actions line up whichever ones a booking offers. The basis is
- *  what "No-show" needs, so at 320px the third action wraps rather than clipping its label. */
-const ACTION_BTN = "h-11 grow basis-24 px-2";
+const ACTION_BTN = "h-11 shrink-0 gap-1 px-2 text-xs [&_svg]:size-3.5";
 const DANGER_BTN = "text-destructive hover:bg-destructive/10 hover:text-destructive";
 
 interface BookingListCardsProps {
@@ -83,23 +81,25 @@ function BookingListCard({ booking: b, showGround, onCancel, onNoShow }: Omit<Bo
         {b.refund && <RefundBadge refund={b.refund} />}
         {b.walletPayment && <WalletBadge payment={b.walletPayment} bookingMoney={hasBookingMoney(b)} />}
       </div>
-      <div className="space-y-2">
-        <StatusCell booking={b} onCancel={onCancel} triggerClassName="h-11 w-full" />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className={ACTION_BTN} asChild>
-            <Link href={`/dashboard/bookings/${b.id}`}>View</Link>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t pt-1.5">
+        <StatusCell
+          booking={b}
+          onCancel={onCancel}
+          triggerClassName="w-fit shrink-0 gap-1.5 rounded-lg px-2.5 text-xs font-medium [&>svg]:size-3.5"
+        />
+        <Button variant="outline" size="sm" className={ACTION_BTN} asChild>
+          <Link href={`/dashboard/bookings/${b.id}`}>View</Link>
+        </Button>
+        {isCancellable(b) && (
+          <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onCancel(b)}>
+            <XCircle aria-hidden />Cancel
           </Button>
-          {isCancellable(b) && (
-            <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onCancel(b)}>
-              <XCircle className="h-4 w-4" />Cancel
-            </Button>
-          )}
-          {canMarkNoShow(b) && (
-            <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onNoShow(b)}>
-              <UserX className="h-4 w-4" />No-show
-            </Button>
-          )}
-        </div>
+        )}
+        {canMarkNoShow(b) && (
+          <Button variant="ghost" size="sm" className={cn(ACTION_BTN, DANGER_BTN)} onClick={() => onNoShow(b)}>
+            <UserX aria-hidden />No-show
+          </Button>
+        )}
       </div>
     </li>
   );

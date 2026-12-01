@@ -14,7 +14,7 @@ import { formatSlotDate, slotCountLabel } from "@/lib/slot-format";
 import { listMyBookings, toAppPath } from "@/lib/portal-bookings";
 import type { CustomerBooking } from "@/types/booking";
 import { isUnderReview } from "@/components/portal/confirmation/confirmation-state";
-import { customerBookingsKey, useCustomerSession, useCustomerSignOut } from "./use-customer-session";
+import { customerBookingsKey, useCustomerSession } from "./use-customer-session";
 import { CustomerSignInLink } from "./customer-sign-in-dialog";
 
 type Scope = "upcoming" | "past";
@@ -42,7 +42,6 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 /** Signed in: every booking made with this phone. Signed out: sign in, or use the email link. */
 export function MyBookingsView() {
   const session = useCustomerSession();
-  const signOut = useCustomerSignOut();
   const [scope, setScope] = useState<Scope>("upcoming");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
@@ -57,18 +56,9 @@ export function MyBookingsView() {
   const who = session.data.name ?? session.data.phone ?? session.data.verifiedEmail;
   return (
     <div className={cn(accountPageClass, "pt-3 sm:pt-8")}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">My bookings</h1>
-          <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">Signed in as {who}{session.data.name && session.data.phone ? ` · ${session.data.phone}` : ""}</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link href="/account" className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground">Profile</Link>
-          <button type="button" onClick={() => signOut.mutate()} disabled={signOut.isPending}
-            className="min-h-11 text-sm font-medium text-muted-foreground hover:text-foreground">
-            {signOut.isPending ? "Signing out…" : "Sign out"}
-          </button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">My bookings</h1>
+        <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">Signed in as {who}{session.data.name && session.data.phone ? ` · ${session.data.phone}` : ""}</p>
       </div>
 
       <div role="tablist" className="mt-6 inline-flex rounded-lg border p-1">
