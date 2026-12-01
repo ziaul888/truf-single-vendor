@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronRight, UserRound, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { ThemeRadioGroup } from "@/components/theme-toggle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useMe, type DashboardAudience } from "@/hooks/useMe";
-import { navForRole, type NavItem } from "@/components/sidebar-nav-data";
+import { ADMIN_TABS, navForRole, type NavItem } from "@/components/sidebar-nav-data";
 import { cn } from "@/lib/utils";
 
 const under = (pathname: string, base: string) =>
@@ -104,17 +103,40 @@ function SheetGroup({ title, children }: { title: string; children: React.ReactN
   );
 }
 
-export function AdminMoreSheet({ audience = "staff" }: { audience?: DashboardAudience }) {
+export function AdminMoreSheet({
+  audience = "staff",
+  includeTabLinks,
+}: {
+  audience?: DashboardAudience;
+  includeTabLinks: boolean;
+}) {
   const pathname = usePathname().replace(/^\/admin(?=\/|$)/, "/dashboard");
   const { data: me } = useMe(audience);
   const nav = navForRole(me?.role, me && "tenant" in me ? me.tenant.features : undefined);
+  const groups = includeTabLinks
+    ? nav
+    : nav
+        .map((group) => ({
+          ...group,
+          items: group.items.flatMap((item) => {
+            const tab = ADMIN_TABS.find(({ href }) => href === item.href);
+            if (!tab) return [item];
+            const children = item.children?.filter(({ href }) => href !== tab.href);
+            return children?.length
+              ? [{ ...item, label: tab.submenuLabel ?? item.label, children }]
+              : [];
+          }),
+        }))
+        .filter(({ items }) => items.length > 0);
 
   return (
     <>
       <div className="shrink-0 pt-2">
         <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-muted-foreground/30" />
         <div className="flex items-center justify-between pb-2 ps-1">
-          <Dialog.Title className="text-base font-extrabold tracking-tight">More</Dialog.Title>
+          <Dialog.Title className="text-base font-extrabold tracking-tight">
+            {includeTabLinks ? "Admin menu" : "More"}
+          </Dialog.Title>
           <Dialog.Close asChild>
             <button
               type="button"
@@ -127,28 +149,18 @@ export function AdminMoreSheet({ audience = "staff" }: { audience?: DashboardAud
         </div>
       </div>
 
-      <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <nav aria-label="Admin navigation" className="space-y-4">
-          {nav.map((group) => (
-            <SheetGroup key={group.label} title={group.label}>
-              {group.items.map((item) => (
-                <SheetNavItem key={item.href} item={item} pathname={pathname} />
-              ))}
-            </SheetGroup>
-          ))}
-
-          <SheetGroup title="Account">
-            <SheetLink
-              href="/dashboard/profile"
-              label="Profile"
-              Icon={UserRound}
-              active={under(pathname, "/dashboard/profile")}
-            />
+      <nav
+        aria-label="Admin navigation"
+        className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        {groups.map((group) => (
+          <SheetGroup key={group.label} title={group.label}>
+            {group.items.map((item) => (
+              <SheetNavItem key={item.href} item={item} pathname={pathname} />
+            ))}
           </SheetGroup>
-        </nav>
-
-        <ThemeRadioGroup />
-      </div>
+        ))}
+      </nav>
     </>
   );
 }

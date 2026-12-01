@@ -26,6 +26,7 @@ export function DashboardShell({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [includeTabLinks, setIncludeTabLinks] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const { data: me } = useMe(audience);
@@ -42,8 +43,9 @@ export function DashboardShell({
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  function rememberMenuTrigger(event: MouseEvent<HTMLButtonElement>) {
+  function rememberMenuTrigger(event: MouseEvent<HTMLButtonElement>, fromHeader = false) {
     menuTriggerRef.current = event.currentTarget;
+    setIncludeTabLinks(fromHeader);
   }
 
   return (
@@ -57,7 +59,10 @@ export function DashboardShell({
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <Topbar audience={audience} onMenuTriggerClick={rememberMenuTrigger} />
+            <Topbar
+              audience={audience}
+              onMenuTriggerClick={(event) => rememberMenuTrigger(event, true)}
+            />
             <main ref={mainRef} className={cn("relative flex-1 overflow-y-auto py-4 md:py-6", styles.content)}>
               {audience === "owner" ? <TenantDashboardContent>{children}</TenantDashboardContent> : children}
             </main>
@@ -78,7 +83,7 @@ export function DashboardShell({
               }
             }}
           >
-            <AdminMoreSheet audience={audience} />
+            <AdminMoreSheet audience={audience} includeTabLinks={includeTabLinks} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

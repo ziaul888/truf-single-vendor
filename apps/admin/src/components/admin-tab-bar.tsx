@@ -2,25 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Clock, Ellipsis, House, Users } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { DialogTrigger } from "@radix-ui/react-dialog";
 import type { LucideIcon } from "lucide-react";
 import type { MouseEventHandler } from "react";
 import { useDashboardAttention } from "@/hooks/useDashboard";
 import { cn } from "@/lib/utils";
-
-type TabKey = "today" | "bookings" | "slots" | "customers";
-
-const under = (pathname: string, base: string) =>
-  pathname === base || pathname.startsWith(`${base}/`);
-
-function activeTab(pathname: string): TabKey | null {
-  if (pathname === "/dashboard") return "today";
-  if (under(pathname, "/dashboard/bookings")) return "bookings";
-  if (under(pathname, "/dashboard/slots")) return "slots";
-  if (under(pathname, "/dashboard/customers")) return "customers";
-  return null;
-}
+import { ADMIN_TABS } from "@/components/sidebar-nav-data";
 
 const tabClass = (active: boolean) =>
   cn(
@@ -76,7 +64,9 @@ export function AdminTabBar({
 }) {
   const pathname = usePathname().replace(/^\/admin(?=\/|$)/, "/dashboard");
   const { data: attention } = useDashboardAttention();
-  const tab = activeTab(pathname);
+  const tab = ADMIN_TABS.find(
+    ({ href }) => pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`)),
+  );
   // toVerify is a subset of toConfirm, so toConfirm alone is the number waiting on staff.
   const waiting = attention?.toConfirm.count ?? 0;
 
@@ -87,21 +77,21 @@ export function AdminTabBar({
       className="bg-card shrink-0 select-none border-t pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[max(0.5rem,var(--dashboard-bottom))] lg:hidden"
     >
       <div className="flex h-14 items-stretch gap-2 px-1">
-        <TabLink href="/dashboard" label="Today" Icon={House} active={tab === "today"} />
-        <TabLink
-          href="/dashboard/bookings"
-          label="Bookings"
-          Icon={CalendarDays}
-          active={tab === "bookings"}
-          badge={waiting}
-        />
-        <TabLink href="/dashboard/slots" label="Slots" Icon={Clock} active={tab === "slots"} />
-        <TabLink href="/dashboard/customers" label="Customers" Icon={Users} active={tab === "customers"} />
+        {ADMIN_TABS.map(({ href, label, icon: Icon }) => (
+          <TabLink
+            key={href}
+            href={href}
+            label={label}
+            Icon={Icon}
+            active={tab?.href === href}
+            badge={href === "/dashboard/bookings" ? waiting : undefined}
+          />
+        ))}
         <DialogTrigger asChild>
           <button
             type="button"
             onClick={onMenuTriggerClick}
-            className={tabClass(moreOpen || tab === null)}
+            className={tabClass(moreOpen || !tab)}
           >
             <span className="grid size-7 place-items-center">
               <Ellipsis className="pointer-events-none size-5" aria-hidden />

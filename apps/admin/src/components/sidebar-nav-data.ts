@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  House,
   MapPin,
   MapPinPlus,
   List,
@@ -52,6 +53,20 @@ export interface NavGroup {
   label: string;
   items: NavItem[];
 }
+
+export const ADMIN_TABS: ReadonlyArray<
+  Pick<NavItem, "label" | "href" | "icon"> & { submenuLabel?: string }
+> = [
+  { label: "Today", href: "/dashboard", icon: House },
+  {
+    label: "Bookings",
+    href: "/dashboard/bookings",
+    icon: CalendarDays,
+    submenuLabel: "Booking tools",
+  },
+  { label: "Slots", href: "/dashboard/slots", icon: Clock, submenuLabel: "Slot tools" },
+  { label: "Customers", href: "/dashboard/customers", icon: Users },
+];
 
 export const NAV: NavGroup[] = [
   {
