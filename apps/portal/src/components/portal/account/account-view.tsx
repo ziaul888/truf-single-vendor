@@ -1,10 +1,10 @@
 "use client";
 
 import { turfPortalPath } from "@/lib/turf-portal-path";
-import { useTurfPortal } from "@/components/portal/turf-portal-scope";
+import { PortalLink as Link, useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Loader2, LogOut, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Loader2, LogOut, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useCustomerSession, useCustomerSignOut } from "./use-customer-session";
 import { CustomerProfileForm } from "./customer-profile-form";
@@ -33,10 +33,10 @@ export function AccountView() {
   const initial = (s.name ?? "").trim().charAt(0).toUpperCase();
 
   return (
-    <div className={cn(accountPageClass, "space-y-4 sm:space-y-6")}>
-      <div className="flex items-center gap-4">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent text-xl font-extrabold text-accent-foreground">
-          {initial || <UserRound className="h-6 w-6" />}
+    <div className={cn(accountPageClass, "space-y-4 pt-3 sm:space-y-6 sm:pt-8")}>
+      <div className="flex items-center gap-3 sm:gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-xl font-extrabold text-accent-foreground sm:h-14 sm:w-14">
+          {initial || <UserRound className="h-5 w-5 sm:h-6 sm:w-6" />}
         </span>
         <div className="min-w-0">
           <h1 className="wrap-anywhere text-2xl font-extrabold tracking-tight sm:text-3xl">{s.name ?? "Your profile"}</h1>
@@ -44,9 +44,33 @@ export function AccountView() {
         </div>
       </div>
 
+      {/* Quick links: the profile doubles as the account home. */}
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/my-bookings" className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card p-3.5 transition hover:border-primary/40">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <CalendarDays className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold">My bookings</span>
+            <span className="block text-xs text-muted-foreground">Upcoming &amp; past</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+        </Link>
+        <Link href="/grounds" className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card p-3.5 transition hover:border-primary/40">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <CalendarPlus className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold">Book a slot</span>
+            <span className="block text-xs text-muted-foreground">Find a ground</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+        </Link>
+      </div>
+
       <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
         <section className={accountCardClass}>
-          <h2 className="font-bold">Personal details</h2>
+          <h2 className="flex items-center gap-2 font-bold"><UserRound className="h-4 w-4 text-primary" aria-hidden />Personal details</h2>
           {s.needsProfile && (
             <p className="mt-1 text-sm text-accent">Add your name and email so we can send your booking confirmations.</p>
           )}
@@ -82,7 +106,7 @@ export function AccountView() {
           <SignInEmail session={s} />
           <AccountBookingsCard />
           <section className={accountCardClass}>
-            <h2 className="font-bold">Sign out</h2>
+            <h2 className="flex items-center gap-2 font-bold"><LogOut className="h-4 w-4 text-primary" aria-hidden />Sign out</h2>
             <p className="mt-1 text-sm text-muted-foreground">Signs you out on every device.</p>
             <button type="button" disabled={signOut.isPending}
               onClick={() => signOut.mutate(undefined, { onSuccess: () => { router.push(turfPortalPath(slug)); router.refresh(); } })}

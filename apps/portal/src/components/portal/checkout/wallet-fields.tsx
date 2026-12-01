@@ -23,7 +23,7 @@ export function WalletFields({
   const name = WALLET_LABEL[method];
   const amount = bookingMoney ? bookingMoney.deposit : (total ?? "the total");
   return (
-    <div className="mt-4 space-y-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
+    <div className="mt-3 space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
       <ol className="space-y-1 text-sm">
         <li><span className="font-semibold">1.</span> Send <strong>{amount}</strong> to <strong className="font-mono">{number}</strong> ({name}) from your {name} app.</li>
         <li><span className="font-semibold">2.</span> Enter the TrxID and the number you sent it from below.</li>

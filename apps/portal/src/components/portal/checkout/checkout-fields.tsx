@@ -1,7 +1,7 @@
 "use client";
 
 import type { InputHTMLAttributes } from "react";
-import { Banknote, CreditCard, Smartphone } from "lucide-react";
+import { Banknote, Check, CreditCard, Smartphone } from "lucide-react";
 import type { CheckoutMethod, CheckoutOptions } from "@/types/booking";
 
 const INPUT_CLASS =
@@ -55,7 +55,7 @@ export function PaymentChoice({
         <Option
           selected={value === "card"}
           onSelect={() => onChange("card")}
-          icon={<CreditCard className="h-4 w-4" />}
+          icon={<CreditCard className="h-5 w-5" />}
           title="Card"
           description={`Pay securely on Stripe's checkout page.${
             holdMinutes ? ` Your slot is held for ${holdMinutes} minutes once you continue.` : ""
@@ -66,7 +66,7 @@ export function PaymentChoice({
         <Option
           selected={value === "cash"}
           onSelect={() => onChange("cash")}
-          icon={<Banknote className="h-4 w-4" />}
+          icon={<Banknote className="h-5 w-5" />}
           title={balanceDeadline ? "Pay booking money now" : "Pay at venue (cash)"}
           description={depositPercent === null
             ? "Reserve now and pay in cash when you arrive. The venue confirms your booking."
@@ -80,7 +80,7 @@ export function PaymentChoice({
           key={method}
           selected={value === method}
           onSelect={() => onChange(method)}
-          icon={<Smartphone className="h-4 w-4" />}
+          icon={<Smartphone className="h-5 w-5" />}
           title={WALLET_LABEL[method]}
           description={`Send money to ${number} from your ${WALLET_LABEL[method]} app, then enter the TrxID. The venue verifies it and confirms your booking.`}
         />
@@ -100,22 +100,25 @@ function Option({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left text-sm transition-colors ${
+      className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors ${
         selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "bg-muted/40 hover:bg-muted"
       }`}
     >
-      <span
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-          selected ? "border-primary" : "border-muted-foreground/50"
-        }`}
-      >
-        {selected && <span className="h-2 w-2 rounded-full bg-primary" />}
+      {/* App-row icon box: tinted when this method is picked. */}
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+        selected ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+      }`}>
+        {icon}
       </span>
-      <span>
-        <span className="flex items-center gap-2 font-semibold">
-          {icon} {title}
-        </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{description}</span>
+      </span>
+      {/* The selected state, at the end of the row. */}
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+        selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"
+      }`} aria-hidden>
+        {selected && <Check className="h-4 w-4" />}
       </span>
     </button>
   );

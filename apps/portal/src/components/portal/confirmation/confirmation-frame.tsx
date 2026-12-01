@@ -11,11 +11,11 @@ export const confirmationCardTotalsClass = "space-y-2 px-4 py-4 text-sm sm:px-6"
 export function ConfirmationFrame({ children, loading = false }: { children: ReactNode; loading?: boolean }) {
   return (
     <section
-      className="bg-background py-5 text-foreground sm:py-12"
+      className="bg-background py-4 text-foreground sm:py-10"
       role={loading ? "status" : undefined}
       aria-label={loading ? "Loading your booking" : undefined}
     >
-      <div className="portal-safe-x mx-auto flex max-w-2xl flex-col items-center gap-5 sm:gap-7 sm:px-6 lg:px-8">
+      <div className="portal-safe-x mx-auto flex max-w-2xl flex-col items-center gap-4 sm:gap-6 sm:px-6 lg:px-8">
         {children}
         {loading ? (
           <SkeletonBlock className="h-11 w-40 rounded-lg" />

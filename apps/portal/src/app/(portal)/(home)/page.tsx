@@ -8,7 +8,6 @@ import { listPublicGrounds } from "@/services/portal-grounds";
 import { HeroSection } from "@/components/portal/home/hero-section";
 import { SportChipsSection } from "@/components/portal/home/sport-chips-section";
 import { FeaturedGroundsSection } from "@/components/portal/home/featured-grounds-section";
-import { StatsStrip } from "@/components/portal/home/stats-strip";
 import { AmenitiesSection } from "@/components/portal/home/amenities-section";
 import { HowItWorksSection } from "@/components/portal/home/how-it-works-section";
 import { VisitUsSection } from "@/components/portal/home/visit-us-section";
@@ -54,7 +53,6 @@ export default async function LandingPage() {
       <HeroSection hero={hero} venueName={venue.name} slug={slug} timezone={slug ? venue.locale.timezone : undefined} />
       <HomeSectionReveal>
         {sections.featuredGrounds.enabled && <FeaturedGroundsSection content={sections.featuredGrounds} slug={slug} />}
-        <StatsStrip slug={slug} />
         {multi && sections.sportChips.enabled && <SportChipsSection content={sections.sportChips} slug={slug} />}
         {sections.amenities.enabled && <AmenitiesSection content={sections.amenities} />}
         {sections.howItWorks.enabled && <HowItWorksSection content={sections.howItWorks} slug={slug} />}

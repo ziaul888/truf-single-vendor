@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Calendar, MapPin, Navigation, Phone, ShieldCheck } from "lucide-react";
+import { Calendar, MapPin, Navigation, ShieldCheck } from "lucide-react";
 import type { WebsiteSections } from "@/validations/website-settings";
 import type { PublicVenue } from "@/types/settings";
 import { HomeSection } from "./home-section";
@@ -50,29 +50,19 @@ function ContactDetails({ venue }: { venue: PublicVenue }) {
   );
 }
 
-/** The two things a visitor does with this section, as big tap targets. */
+/** The thing a visitor does with this section, as a big tap target. The footer already has Call. */
 function Actions({ venue }: { venue: PublicVenue }) {
-  if (!venue.mapUrl && !venue.phone) return null;
+  if (!venue.mapUrl) return null;
   return (
     <div className="mt-5 flex flex-col gap-2 sm:mt-6 sm:flex-row">
-      {venue.mapUrl && (
-        <a
-          href={venue.mapUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground hover:opacity-90"
-        >
-          <Navigation className="h-4 w-4" /> Get directions
-        </a>
-      )}
-      {venue.phone && (
-        <a
-          href={`tel:${venue.phone.replace(/[^\d+]/g, "")}`}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border px-6 text-sm font-semibold hover:bg-muted"
-        >
-          <Phone className="h-4 w-4" /> Call
-        </a>
-      )}
+      <a
+        href={venue.mapUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground hover:opacity-90"
+      >
+        <Navigation className="h-4 w-4" /> Get directions
+      </a>
     </div>
   );
 }

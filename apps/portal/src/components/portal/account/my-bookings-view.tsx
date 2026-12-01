@@ -59,7 +59,7 @@ export function MyBookingsView() {
 
   const who = session.data.name ?? session.data.phone ?? session.data.verifiedEmail;
   return (
-    <div className={accountPageClass}>
+    <div className={cn(accountPageClass, "pt-3 sm:pt-8")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">My bookings</h1>
@@ -90,11 +90,11 @@ export function MyBookingsView() {
         ))}
       </div>
 
-      {/* Status filter: horizontal chips over the bookings already loaded for this scope. */}
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+      {/* Status filter: one scrollable row of chips over the bookings already loaded for this scope. */}
+      <div className="mt-4 flex gap-2 overflow-x-auto" role="group" aria-label="Filter by status">
         {STATUS_FILTERS.map(({ value, label }) => (
           <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}
-            className={cn("inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-semibold",
+            className={cn("inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold",
               statusFilter === value ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground")}>
             {label}
           </button>
@@ -131,15 +131,21 @@ function BookingList({ scope, statusFilter }: { scope: Scope; statusFilter: Stat
   if (rows.length === 0) {
     return (
       <div className="mt-8 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-        {scope === "upcoming" ? "No upcoming bookings." : "No past bookings yet."}{" "}
-        <Link href="/grounds" className="font-semibold text-accent underline">Book a slot</Link>
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+          <CalendarDays className="h-5 w-5 opacity-70" />
+        </div>
+        <p className="mt-3">{scope === "upcoming" ? "No upcoming bookings." : "No past bookings yet."}</p>
+        <Link href="/grounds" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground hover:opacity-90">Book a slot</Link>
       </div>
     );
   }
   if (filteredRows.length === 0) {
     return (
       <div className="mt-8 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-        No {STATUS[statusFilter as CustomerBooking["status"]].label.toLowerCase()} bookings in this list.
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+          <CalendarDays className="h-5 w-5 opacity-70" />
+        </div>
+        <p className="mt-3">No {STATUS[statusFilter as CustomerBooking["status"]].label.toLowerCase()} bookings in this list.</p>
       </div>
     );
   }
@@ -159,12 +165,16 @@ function BookingList({ scope, statusFilter }: { scope: Scope; statusFilter: Stat
 
 function BookingRow({ booking: b }: { booking: CustomerBooking }) {
   const status = STATUS[b.status];
+  const day = new Date(`${b.slot.date}T00:00:00`);
   return (
     <Link href={toAppPath(b.confirmationUrl)}
       className="flex items-center gap-3 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm sm:gap-4">
-      {/* Phones leave the icon out so the name and date get the room */}
-      <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted sm:flex">
-        <CalendarDays className="h-5 w-5 opacity-70" />
+      {/* Compact date block, visible on every width. */}
+      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-muted">
+        <span className="text-base font-extrabold leading-none">{day.getDate()}</span>
+        <span className="mt-0.5 text-[11px] font-semibold uppercase leading-none text-muted-foreground">
+          {day.toLocaleDateString("en-US", { month: "short" })}
+        </span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
