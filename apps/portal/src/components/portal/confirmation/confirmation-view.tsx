@@ -111,7 +111,7 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
     <ConfirmationFrame>
       <ConfirmationHero state={state} booking={booking} />
       {paymentStalled && (
-        <p role="status" className="mx-auto mt-4 max-w-lg rounded-lg border bg-muted/40 p-4 text-center text-sm">
+        <p role="status" className="mx-auto max-w-lg rounded-lg border bg-muted/40 p-4 text-center text-sm">
           Still processing — your payment hasn&apos;t shown up yet. Check again in a moment.{" "}
           <button type="button" onClick={() => refetch()} className="font-semibold underline underline-offset-4">Check again</button>
         </p>
@@ -164,7 +164,7 @@ function PostBookingPushNudge({ bookingId }: { bookingId: string }) {
     setDismissed(true);
   }
   return (
-    <section aria-label="Booking updates" className="mx-auto mt-4 flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+    <section aria-label="Booking updates" className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
       <div className="min-w-0 flex-1 basis-48">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Bell aria-hidden className="size-4 shrink-0" /> Get booking updates

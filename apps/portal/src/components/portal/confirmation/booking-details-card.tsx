@@ -1,12 +1,11 @@
-import { Goal, Map } from "lucide-react";
+import { Map } from "lucide-react";
 import type { PublicBooking } from "@/types/booking";
 import { fromMinorUnits } from "@/lib/ground-format";
 import { bookingSlots } from "@/lib/booking-slots";
-import { formatSlotDate, formatSlotRange, slotCountLabel, slotStartTime, slotTimeLabel } from "@/lib/slot-format";
-import { FallbackImage } from "@/components/fallback-image";
+import { formatSlotRange, slotCountLabel, slotStartTime, slotTimeLabel } from "@/lib/slot-format";
 import { FormatBadge } from "@/components/portal/format-badge";
 import { PAYMENT_STATUS_LABEL, WALLET_NAME, hasBookingMoney, isUnderReview, type ConfirmationState } from "./confirmation-state";
-import { confirmationCardClass, confirmationCardHeaderClass, confirmationCardStatsClass, confirmationCardTotalsClass } from "./confirmation-frame";
+import { confirmationCardClass, confirmationCardHeaderClass, confirmationCardTotalsClass } from "./confirmation-frame";
 
 const STATUS_PILL: Record<ConfirmationState, { label: string; className: string }> = {
   confirming: { label: "Processing", className: "bg-warning/15 [&>span]:bg-warning" },
@@ -43,19 +42,17 @@ export function BookingDetailsCard({
 }) {
   const pill = STATUS_PILL[state];
   const slots = bookingSlots(b);
-  const placeholder = (
-    <div className="absolute inset-0 grid place-items-center bg-muted text-muted-foreground">
-      <Goal className="size-6" aria-hidden />
-    </div>
-  );
+  const day = new Date(`${b.slot.date}T00:00:00`);
   return (
     <article aria-label="Booking details" className={confirmationCardClass}>
       <div className={confirmationCardHeaderClass}>
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
-          <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border sm:size-14">
-            {b.ground.coverPhoto ? (
-              <FallbackImage src={b.ground.coverPhoto} alt="" fill sizes="56px" className="object-cover" unoptimized={b.ground.coverPhoto.startsWith("/")} fallback={placeholder} />
-            ) : placeholder}
+          {/* Same compact date block as the My bookings rows, next to the ground name. */}
+          <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-muted sm:h-14 sm:w-14">
+            <span className="text-base font-extrabold leading-none sm:text-lg">{day.getDate()}</span>
+            <span className="mt-0.5 text-[11px] font-semibold uppercase leading-none text-muted-foreground">
+              {day.toLocaleDateString("en-US", { month: "short" })}
+            </span>
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-bold [overflow-wrap:anywhere] sm:text-lg">{b.ground.name}</h2>
@@ -72,9 +69,9 @@ export function BookingDetailsCard({
         </span>
       </div>
 
-      <dl className={confirmationCardStatsClass}>
+      {/* Two stats now that the date lives in the header as a date block. */}
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-4 border-y bg-muted/35 px-4 py-4 text-sm sm:px-6">
         <Stat label="Booking reference" value={b.bookingNumber} />
-        <Stat label="Date" value={formatSlotDate(b.slot.date)} />
         <Stat label={slots.length > 1 ? `Time · ${slotCountLabel(slots.length)}` : "Time"} value={formatSlotRange(slots)} />
       </dl>
 

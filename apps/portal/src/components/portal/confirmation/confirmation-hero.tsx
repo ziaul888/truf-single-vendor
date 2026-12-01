@@ -94,7 +94,7 @@ function StatusHeading({ icon: Icon, title, body, loading }: {
       <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground sm:size-14">
         <Icon className={cn("size-6", loading && "motion-safe:animate-spin")} aria-hidden />
       </div>
-      <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">{title}</h1>
+      <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">{title}</h1>
       {body && <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">{body}</p>}
     </header>
   );

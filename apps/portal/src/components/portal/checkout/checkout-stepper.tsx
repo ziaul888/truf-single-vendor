@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 /** Step 2 of 3: Slot → Details → Done. A filled progress bar plus large touch targets. */
 export function CheckoutStepper() {
   return (
-    <div className="mt-6 mb-2">
+    <div className="mt-4 mb-2">
       <ol className="flex items-center gap-3 text-sm">
         <Step n="✓" label="Slot" done />
         <Step n={2} label="Details" active />

@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { useTurfPortal } from "@/components/portal/turf-portal-scope";
 import { sendEmailCode, verifyEmailCode } from "@/lib/portal-bookings";
 import type { CustomerSession } from "@/types/booking";
 import { customerSessionKey } from "./use-customer-session";
 import { CODE_BUTTON, VerificationCodeForm, codeError } from "./verification-code-form";
+import { accountCardClass } from "@/components/portal/loading/account-skeletons";
 
 export function SignInEmail({ session }: { session: CustomerSession }) {
   const slug = useTurfPortal()?.slug;
@@ -40,9 +42,9 @@ export function SignInEmail({ session }: { session: CustomerSession }) {
   }
 
   return (
-    <section className="bg-card space-y-3 rounded-2xl border p-6" aria-labelledby="sign-in-email">
-      <h2 id="sign-in-email" className="font-bold">
-        Sign-in email
+    <section className={cn(accountCardClass, "space-y-3")} aria-labelledby="sign-in-email">
+      <h2 id="sign-in-email" className="flex items-center gap-2 font-bold">
+        <Mail className="h-4 w-4 text-primary" aria-hidden />Sign-in email
       </h2>
       {session.verifiedEmail && (
         <p className="text-sm wrap-anywhere">

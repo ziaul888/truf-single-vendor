@@ -53,14 +53,14 @@ export default async function CheckoutPage({
         <CheckoutStepper />
 
         {unavailable && (
-          <p role="alert" className="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             This slot is no longer available.{" "}
             <Link href={`/grounds/${ground.id}`} className="font-semibold underline">Pick another time</Link>
           </p>
         )}
 
         {slotsFailed && ground && (
-          <p role="alert" className="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             Couldn’t load booking times. Check your connection and try again, or{" "}
             <Link href={`/grounds/${ground.id}`} className="font-semibold underline">pick another time</Link>.
           </p>
@@ -79,7 +79,7 @@ export default async function CheckoutPage({
           />
         ) : (
           !unavailable && !slotsFailed && (
-            <p className="mt-8 rounded-2xl border bg-card p-6 text-sm text-muted-foreground">
+            <p className="mt-6 rounded-2xl border bg-card p-6 text-sm text-muted-foreground">
               No slot selected. <Link className="underline" href="/grounds">Pick a ground</Link> first.
             </p>
           )
@@ -139,7 +139,7 @@ function BookingSummary({ ground, date, slots }: { ground: Ground; date?: string
  */
 function CompactSummary({ ground, date, slots }: { ground: Ground; date?: string; slots: PublicSlot[] }) {
   return (
-    <div className="mt-6 rounded-2xl border bg-card p-4 lg:hidden">
+    <div className="mt-4 rounded-2xl border bg-card p-4 lg:hidden">
       <div className="flex items-center gap-2">
         {ground.format && <FormatBadge format={ground.format} />}
         <p className="min-w-0 truncate font-semibold">{ground.name}</p>

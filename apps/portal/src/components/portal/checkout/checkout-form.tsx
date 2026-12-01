@@ -248,7 +248,7 @@ export function CheckoutForm({
         </p>
       )}
       <div>
-        <h2 className="mb-4 font-bold">Your details</h2>
+        <h2 className="mb-3 font-bold">Your details</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="customerName" label="Full name" autoComplete="name" error={errors.customerName?.message} {...register("customerName")} />
           <Field
@@ -267,8 +267,8 @@ export function CheckoutForm({
         </div>
       </div>
 
-      <div className="border-t pt-6">
-        <h2 className="mb-4 flex items-center gap-2 font-bold">
+      <div className="border-t pt-5">
+        <h2 className="mb-3 flex items-center gap-2 font-bold">
           <Wallet className="h-4 w-4" /> Payment
         </h2>
         {options.isPending ? (

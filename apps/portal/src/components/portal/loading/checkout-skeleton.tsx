@@ -3,7 +3,7 @@ import { SkeletonLine } from "./skeleton-line";
 import { PortalBottomAction } from "../portal-bottom-action";
 
 export const checkoutPageClass = "portal-safe-x mx-auto grid max-w-5xl grid-cols-1 gap-6 py-4 sm:px-6 sm:py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8 lg:py-12";
-export const checkoutFormClass = "mt-4 space-y-5 rounded-2xl border bg-card p-4 sm:mt-6 sm:p-6 lg:mt-8 lg:space-y-6";
+export const checkoutFormClass = "mt-4 space-y-4 rounded-2xl border bg-card p-4 sm:mt-6 sm:p-6 lg:mt-8 lg:space-y-5";
 
 export function CheckoutActionSkeleton() {
   return <SkeletonBlock className="h-12 w-full rounded-lg" />;

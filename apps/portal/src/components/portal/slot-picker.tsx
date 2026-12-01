@@ -4,10 +4,10 @@ import { SlotPrice } from "@/components/slot-price";
 
 import { turfPortalPath, turfPortalApiPrefix } from "@/lib/turf-portal-path";
 import { useTurfPortal } from "@/components/portal/turf-portal-scope";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarDays, CalendarX2, Clock, LoaderCircle, RotateCw, Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarX2, ChevronLeft, ChevronRight, Clock, LoaderCircle, RotateCw, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Ground } from "@/types/api";
 import type { PublicClosure, PublicSlot } from "@/types/slot";
@@ -150,7 +150,7 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
             <CalendarDays className="mr-2 inline size-4 align-text-bottom text-primary" aria-hidden />
             Choose a date
           </legend>
-          <DateStrip dates={dates} active={activeDate} onPick={pickDate} />
+          <DateSlider dates={dates} active={activeDate} onPick={pickDate} />
         </fieldset>
 
         <section aria-label="Choose a time">
@@ -261,31 +261,111 @@ export function SlotPicker({ ground, initialDate }: { ground: Ground; initialDat
   );
 }
 
-function DateStrip({
+/**
+ * One date at a time: a large centered card with previous/next arrows,
+ * swipe support, and tappable dots + "N of 7" below. The active date is
+ * derived from `active`, so the "See {next available date}" jump and the
+ * `initialDate` preselection keep working through `onPick`.
+ */
+function DateSlider({
   dates, active, onPick,
 }: {
   dates: ReturnType<typeof buildDates>; active: string; onPick: (iso: string) => void;
 }) {
+  const activeIndex = Math.max(0, dates.findIndex((d) => d.iso === active));
+  const date = dates[activeIndex];
+  /** Pointer x where a swipe started; null when no swipe is in progress. */
+  const startX = useRef<number | null>(null);
+
+  function goTo(index: number) {
+    const next = Math.min(dates.length - 1, Math.max(0, index));
+    onPick(dates[next].iso);
+  }
+
+  function handleKeyDown(e: KeyboardEvent) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(activeIndex - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); goTo(activeIndex + 1); }
+  }
+
+  function handlePointerDown(e: PointerEvent) {
+    startX.current = e.clientX;
+  }
+
+  function handlePointerUp(e: PointerEvent) {
+    if (startX.current == null) return;
+    const dx = e.clientX - startX.current;
+    startX.current = null;
+    // Small movements are taps, not swipes.
+    if (Math.abs(dx) < 40) return;
+    goTo(activeIndex + (dx < 0 ? 1 : -1));
+  }
+
   return (
-    <div className="grid grid-cols-4 gap-2 @sm:grid-cols-7 @sm:gap-1.5 @md:gap-2">
-      {dates.map((date, index) => (
+    <div
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={`Date ${activeIndex + 1} of ${dates.length}`}
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      className={cn("rounded-xl outline-none", FOCUS_RING)}
+    >
+      <div className="flex items-center gap-2">
         <button
-          key={date.iso}
           type="button"
-          aria-pressed={active === date.iso}
-          aria-label={index === 0 ? `Today, ${date.label}` : date.label}
-          onClick={() => onPick(date.iso)}
+          aria-label="Previous date"
+          disabled={activeIndex === 0}
+          onClick={() => goTo(activeIndex - 1)}
           className={cn(
-            "flex min-h-16 min-w-0 flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-xs transition-colors",
-            active === date.iso ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/60 hover:bg-primary/5",
+            "grid size-12 shrink-0 place-items-center rounded-full border bg-background transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40",
             FOCUS_RING,
           )}
         >
-          <span className={cn("font-medium", active !== date.iso && "text-muted-foreground")}>{index === 0 ? "Today" : date.dow}</span>
-          <span className="text-lg font-extrabold leading-snug tabular-nums">{date.day}</span>
-          <span className={cn(active !== date.iso && "text-muted-foreground")}>{date.mon}</span>
+          <ChevronLeft className="size-5" aria-hidden />
         </button>
-      ))}
+        <div
+          aria-live="polite"
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => { startX.current = null; }}
+          className="flex min-h-24 min-w-0 flex-1 touch-pan-y select-none flex-col items-center justify-center rounded-2xl border border-primary bg-primary px-2 py-3 text-primary-foreground"
+        >
+          <span className="text-sm font-medium">{activeIndex === 0 ? "Today" : date.dow}</span>
+          <span className="text-4xl font-extrabold leading-tight tabular-nums">{date.day}</span>
+          <span className="text-sm">{date.mon}</span>
+          <span className="sr-only">{activeIndex === 0 ? `Today, ${date.label}` : date.label}</span>
+        </div>
+        <button
+          type="button"
+          aria-label="Next date"
+          disabled={activeIndex === dates.length - 1}
+          onClick={() => goTo(activeIndex + 1)}
+          className={cn(
+            "grid size-12 shrink-0 place-items-center rounded-full border bg-background transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40",
+            FOCUS_RING,
+          )}
+        >
+          <ChevronRight className="size-5" aria-hidden />
+        </button>
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-2" aria-label={`${activeIndex + 1} of ${dates.length} dates`}>
+        {dates.map((d, i) => (
+          <button
+            key={d.iso}
+            type="button"
+            onClick={() => goTo(i)}
+            aria-label={i === 0 ? `Go to Today, ${d.label}` : `Go to ${d.label}`}
+            aria-current={i === activeIndex}
+            className={cn(
+              "h-2 rounded-full transition-all",
+              i === activeIndex ? "w-6 bg-primary" : "w-2 bg-muted-foreground/40",
+              FOCUS_RING,
+            )}
+          />
+        ))}
+        <span className="ml-1 text-xs font-semibold text-muted-foreground" aria-hidden>
+          {activeIndex + 1} of {dates.length}
+        </span>
+      </div>
     </div>
   );
 }
