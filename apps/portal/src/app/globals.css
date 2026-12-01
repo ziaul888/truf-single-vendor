@@ -11,16 +11,6 @@
   animation: none;
 }
 
-/* A fast transition can finish before the loading indicator is painted. */
-.ground-detail-loader {
-  animation: show-ground-loader 0s 250ms both;
-}
-
-@keyframes show-ground-loader {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @media (width < 64rem) {
   /* Pages slide up a touch as they fade in, like a native screen push. */
   @keyframes portal-fade-in {
