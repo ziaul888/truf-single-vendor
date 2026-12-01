@@ -91,7 +91,7 @@ export default function GroundsPage() {
       </DashboardPageHeader>
 
       {/* Stats row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard icon={MapPin}        title="Total Grounds"   value={isLoading ? "—" : String(total)}        valueClassName="text-primary"              loading={isLoading} />
         <StatCard icon={CheckCircle2}  title="Active"          value={isLoading ? "—" : String(active)}       valueClassName="text-green-600 dark:text-green-400"  loading={isLoading} />
         <StatCard icon={XCircle}       title="Inactive"        value={isLoading ? "—" : String(inactive)}     valueClassName="text-destructive"          loading={isLoading} />

@@ -74,8 +74,12 @@ function BookingListCard({ booking: b, showGround }: {
       </div>
       <div className="flex items-center justify-between gap-2 border-t pt-1.5">
         <Badge variant={bookingStatusVariant(b.status)}>{BOOKING_STATUS_LABEL[b.status]}</Badge>
-        <Button variant="outline" size="sm" className="min-h-11 shrink-0" asChild>
-          <Link href={`/dashboard/bookings/${b.id}`}>View details</Link>
+        <Button variant="ghost" size="sm" className="group shrink-0 px-0 hover:bg-transparent" asChild>
+          <Link href={`/dashboard/bookings/${b.id}`}>
+            <span className="border-input bg-background group-hover:bg-accent inline-flex h-9 items-center rounded-md border px-2 text-xs">
+              View details
+            </span>
+          </Link>
         </Button>
       </div>
     </li>
