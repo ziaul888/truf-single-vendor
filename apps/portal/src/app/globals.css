@@ -32,7 +32,7 @@
     animation-name: portal-fade-in;
   }
 
-  .portal-shell main :is(input, textarea, select, summary, button, a):focus {
+  .portal-shell main :is(input, textarea, select, summary, button, a) {
     scroll-margin-block: calc(4rem + env(safe-area-inset-top))
       calc(var(--portal-action-height) + 1rem + env(safe-area-inset-bottom));
   }

@@ -68,7 +68,8 @@ export default async function PortalLayout({ children }: { children: React.React
             manifest={portalManifest(slug)}
             // Home, and after a booking is made — the confirmation page is the
             // moment a customer most wants the app on their home screen.
-            paths={[homePath, turfPortalPath(slug, "/confirmation")]}
+            exactPaths={[homePath]}
+            paths={[turfPortalPath(slug, "/confirmation")]}
             className="bottom-[calc(var(--portal-tabs-height)+0.75rem+env(safe-area-inset-bottom))] lg:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
           />
         </CustomerSignInProvider>

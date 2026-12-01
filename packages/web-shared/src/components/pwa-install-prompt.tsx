@@ -36,17 +36,19 @@ function snoozed(key: string) {
 type Offer = { manifest: string; event: BrowserInstallEvent | null };
 
 /** A nonmodal install offer. The browser's native prompt only runs after an explicit tap. */
-export function PwaInstallPrompt({ appName, manifest, paths, className }: {
+export function PwaInstallPrompt({ appName, manifest, paths, exactPaths = [], className }: {
   appName: string;
   manifest: string;
   paths: readonly string[];
+  exactPaths?: readonly string[];
   className?: string;
 }) {
   const pathname = usePathname();
   const titleId = useId();
   const storageKey = `turfops:install-snooze:${manifest}`;
   // Paths are prefixes, so a dynamic page like /confirmation/<id> matches "/confirmation".
-  const allowed = paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  const allowed = exactPaths.includes(pathname) ||
+    paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
   const [offer, setOffer] = useState<Offer | null>(null);
   const [visibleFor, setVisibleFor] = useState<string>();
   const [dismissedFor, setDismissedFor] = useState<string>();
