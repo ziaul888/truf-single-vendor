@@ -83,12 +83,28 @@ export interface OwnerBilling {
     "id" | "planName" | "interval" | "amount" | "currency" | "startDate" | "paidThrough" |
       "trialEndsOn" | "status" | "cancelAtPeriodEnd"
   > | null;
-  invoices: Pick<
-    PlatformInvoice,
-    "id" | "number" | "planName" | "interval" | "amount" | "currency" | "periodStart" |
-      "periodEnd" | "dueOn" | "status" | "createdAt"
-  >[];
+  invoices: OwnerInvoice[];
+  renewal: OwnerRenewalQuote | null;
 }
+export type OwnerInvoice = Pick<
+  PlatformInvoice,
+  | "id"
+  | "number"
+  | "subscriptionId"
+  | "planName"
+  | "interval"
+  | "amount"
+  | "currency"
+  | "periodStart"
+  | "periodEnd"
+  | "dueOn"
+  | "status"
+  | "createdAt"
+>;
+export type OwnerRenewalQuote = Pick<
+  PlatformInvoice,
+  "subscriptionId" | "periodIndex" | "periodStart" | "periodEnd" | "dueOn" | "amount" | "currency"
+>;
 export interface PlatformActivity {
   id: string;
   action: string;

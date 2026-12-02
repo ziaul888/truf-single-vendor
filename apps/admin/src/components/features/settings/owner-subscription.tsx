@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, Layers3, ReceiptText } from "lucide-react";
 import { PlanFeaturesList } from "@/components/plan-features-list";
 import { Badge } from "@/components/ui/badge";
@@ -12,11 +12,13 @@ import type { OwnerUser } from "@/types/owner";
 import type {
   InvoiceStatus,
   OwnerBilling,
+  OwnerInvoice,
   PlatformPlan,
   SubscriptionStatus,
 } from "@/types/platform-billing";
 import { SettingsLoadError, SettingsLoading } from "./settings-load-state";
 import { SettingsPageHeader } from "./settings-page-header";
+import { SubscriptionRenewal } from "./subscription-renewal";
 
 const statusLabels = {
   pending: "Awaiting payment",
@@ -33,12 +35,36 @@ const statusLabels = {
 } satisfies Record<SubscriptionStatus | InvoiceStatus, string>;
 
 export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
+  const queryClient = useQueryClient();
+  const billingKey = ["owner", owner.id, owner.tenant.id, "billing"];
   const billing = useQuery({
-    queryKey: ["owner", owner.id, owner.tenant.id, "billing"],
+    queryKey: billingKey,
     queryFn: async ({ signal }) =>
       (await ownerApi.get<ApiSuccess<OwnerBilling>>("/billing", { signal })).data.data,
     retry: false,
   });
+  const account = billing.data;
+  const unpaidInvoice = account?.invoices.find(
+    (invoice) =>
+      invoice.subscriptionId === account.subscription?.id &&
+      (invoice.status === "issued" || invoice.status === "overdue")
+  );
+
+  async function updateInvoice(invoice: OwnerInvoice) {
+    await queryClient.cancelQueries({ queryKey: billingKey });
+    queryClient.setQueryData<OwnerBilling>(billingKey, (cached) => {
+      if (!cached) return cached;
+      return {
+        ...cached,
+        renewal: null,
+        invoices: [invoice, ...cached.invoices.filter((item) => item.id !== invoice.id)].slice(
+          0,
+          12
+        ),
+      };
+    });
+    void queryClient.invalidateQueries({ queryKey: billingKey });
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-2">
@@ -46,6 +72,14 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
         title="Subscription"
         description={`Plan and billing for ${owner.tenant.name}`}
       >
+        {account && (
+          <SubscriptionRenewal
+            quote={account.renewal}
+            invoice={unpaidInvoice}
+            invoices={account.invoices}
+            onInvoice={updateInvoice}
+          />
+        )}
         <Button asChild variant="outline" className="min-h-11">
           <a href="#compare-plans">
             Compare plans <ArrowDown aria-hidden />
@@ -68,10 +102,7 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
       ) : (
         <>
           <CurrentPlan subscription={billing.data.subscription} features={owner.tenant.features} />
-          <SubscriptionInvoices
-            subscription={billing.data.subscription}
-            invoices={billing.data.invoices}
-          />
+          <SubscriptionInvoices {...billing.data} hasOpenInvoice={Boolean(unpaidInvoice)} />
         </>
       )}
 
@@ -167,11 +198,17 @@ function CurrentPlan({
   );
 }
 
-function SubscriptionInvoices({ subscription, invoices }: OwnerBilling) {
-  const hasOpenInvoice = invoices.some(({ status }) => status === "issued" || status === "overdue");
+function SubscriptionInvoices({
+  subscription,
+  invoices,
+  renewal,
+  hasOpenInvoice,
+}: OwnerBilling & { hasOpenInvoice: boolean }) {
   const nextStep = hasOpenInvoice
-    ? "Review the amount and due date. Give your platform administrator the invoice number to confirm payment instructions and verification."
-    : renewalNote(subscription);
+    ? "Your subscription updates after the platform administrator verifies the payment."
+    : renewal
+      ? "Create an invoice to renew for the next billing period."
+      : renewalNote(subscription);
 
   return (
     <section
@@ -229,7 +266,7 @@ function renewalNote(subscription: OwnerBilling["subscription"]) {
   if (subscription.status === "pending") {
     return "Contact your platform administrator to confirm your first invoice and payment.";
   }
-  return "Contact your platform administrator to request a renewal invoice and confirm the next billing period.";
+  return null;
 }
 
 function PlanComparison() {
