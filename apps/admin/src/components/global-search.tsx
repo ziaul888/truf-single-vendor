@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { CalendarDays, CornerDownLeft, MapPin, Search, Users } from "lucide-react";
@@ -56,7 +56,11 @@ export function GlobalSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+  const isMac = useSyncExternalStore(
+    subscribePlatform,
+    () => /Mac|iPhone|iPad/.test(navigator.platform),
+    () => false
+  );
 
   return (
     <>
@@ -89,6 +93,9 @@ export function GlobalSearch() {
     </>
   );
 }
+
+// The browser platform stays fixed during a session.
+const subscribePlatform = () => () => {};
 
 const RESULT_LIMIT = 8;
 
