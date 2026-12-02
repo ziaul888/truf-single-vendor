@@ -31,7 +31,7 @@ type RefundTransfer = BookingRefund & Partial<Pick<WalletRefund, "paymentId">>;
 const refundTarget = (refund: BookingRefund) =>
   [PAYMENT_METHOD_LABEL[refund.method], refund.payerNumber].filter(Boolean).join(" ");
 
-export function RefundCard({ booking }: { booking: BookingDetail }) {
+export function RefundCard({ booking, detailsPending }: { booking: BookingDetail; detailsPending?: boolean }) {
   if (!booking.refund) return null;
   const transfers: RefundTransfer[] = booking.walletRefunds ?? [booking.refund];
   return (
@@ -40,9 +40,13 @@ export function RefundCard({ booking }: { booking: BookingDetail }) {
       {booking.cancelReason && (
         <p className="break-words text-sm text-muted-foreground">Cancellation reason: {booking.cancelReason}</p>
       )}
-      {transfers.map((refund) => (
-        <RefundTransferRow key={refund.paymentId ?? booking.id} booking={booking} refund={refund} />
-      ))}
+      {detailsPending ? (
+        <p className="text-sm font-semibold">{booking.refund.sentAt ? "Refund sent" : "Refund to send"}</p>
+      ) : (
+        transfers.map((refund) => (
+          <RefundTransferRow key={refund.paymentId ?? booking.id} booking={booking} refund={refund} />
+        ))
+      )}
     </section>
   );
 }

@@ -36,6 +36,10 @@ export interface BookingFilters {
 }
 
 const BOOKINGS_KEY = ["bookings"] as const;
+const bookingDetailKey = (scope: readonly string[], id: string | undefined) =>
+  [...scope, ...BOOKINGS_KEY, "detail", id] as const;
+
+type CachedBookingDetail = BookingDetail & { needsDetailRefresh?: true };
 
 const cleanParams = (filters: object) =>
   Object.fromEntries(
@@ -56,9 +60,9 @@ export function useBookings(filters: BookingFilters = {}, { enabled = true } = {
 
 export function useBookingDetail(id: string | undefined) {
   const { client, scope } = useDashboardApi();
-  return useQuery<BookingDetail>({
-    queryKey: [...scope, ...BOOKINGS_KEY, "detail", id],
-    queryFn: async () => (await client.get(`/admin/bookings/${id}`)).data.data,
+  return useQuery<CachedBookingDetail>({
+    queryKey: bookingDetailKey(scope, id),
+    queryFn: async ({ signal }) => (await client.get(`/admin/bookings/${id}`, { signal })).data.data,
     enabled: !!id,
     retry: false,
   });
@@ -77,13 +81,32 @@ export function useUpcomingBookings(limit = 5) {
  * Booking changes also move slots, calendar, customer, dashboard and repeat-booking numbers,
  * so refresh them all.
  */
-export function useBookingMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
+export function useBookingMutation<TVars, TResult>(
+  fn: (vars: TVars) => Promise<TResult>,
+  updatedBooking?: (result: TResult) => Booking,
+) {
   const { scope } = useDashboardApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onError: () => { void qc.invalidateQueries({ queryKey: [...scope, ...BOOKINGS_KEY] }); },
-    onSuccess: () => {
+    onSuccess: async (result) => {
+      const booking = updatedBooking?.(result);
+      if (booking) {
+        const queryKey = bookingDetailKey(scope, booking.id);
+        await qc.cancelQueries({ queryKey, exact: true });
+        qc.setQueryData<CachedBookingDetail>(queryKey, (current) => {
+          if (!current || Date.parse(current.updatedAt) > Date.parse(booking.updatedAt)) return current;
+          // Mutations return the booking summary. The detail read supplies the individual payments and events.
+          return {
+            ...current,
+            ...booking,
+            customer: { ...booking.customer, totalBookings: current.customer.totalBookings },
+            needsDetailRefresh: true,
+          };
+        });
+      }
+
       for (const key of [
         BOOKINGS_KEY,
         ["slots"],
@@ -93,10 +116,14 @@ export function useBookingMutation<TVars, TResult>(fn: (vars: TVars) => Promise<
         ["booking-series"],
         ["reports"],
       ]) {
-        qc.invalidateQueries({ queryKey: [...scope, ...key] });
+        void qc.invalidateQueries({ queryKey: [...scope, ...key] });
       }
     },
   });
+}
+
+function useBookingUpdate<TVars>(fn: (vars: TVars) => Promise<Booking>) {
+  return useBookingMutation(fn, (booking) => booking);
 }
 
 /** Staff booking: walk-in or phone. Price is the slot's price, no service fee. */
@@ -115,7 +142,7 @@ export function useCreateBooking() {
  */
 export function useConfirmBooking() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async ({
       id,
       ...body
@@ -135,7 +162,7 @@ export function useConfirmBooking() {
  */
 export function useCancelBooking() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async ({
       id,
       ...body
@@ -156,7 +183,7 @@ export function useCancelBooking() {
  */
 export function useMarkNoShow() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async ({ id, ...body }: { id: string; reason?: string }) =>
       (await client.post(`/admin/bookings/${id}/no-show`, body)).data.data as Booking
   );
@@ -164,7 +191,7 @@ export function useMarkNoShow() {
 
 export function useKeepBookingWithBalance() {
   const { client } = useDashboardApi();
-  return useBookingMutation(async (id: string) =>
+  return useBookingUpdate(async (id: string) =>
     (await client.post(`/admin/bookings/${id}/keep-with-balance`)).data.data as Booking
   );
 }
@@ -172,7 +199,7 @@ export function useKeepBookingWithBalance() {
 /** Back to completed (slot ended) or confirmed; the due comes back. */
 export function useUndoNoShow() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async (id: string) =>
       (await client.post(`/admin/bookings/${id}/undo-no-show`)).data.data as Booking
   );
@@ -184,7 +211,7 @@ export function useUndoNoShow() {
  */
 export function useMarkRefundSent() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async ({ id, ...body }: { id: string; paymentId?: string; note?: string }) =>
       (await client.post(`/admin/bookings/${id}/refund-sent`, body)).data.data as Booking
   );
@@ -193,7 +220,7 @@ export function useMarkRefundSent() {
 /** Records cash, a bank transfer, bKash or Nagad against a booking (collecting a due amount). */
 export function useRecordPayment() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async ({
       id,
       ...body
@@ -210,7 +237,7 @@ export function useRecordPayment() {
 /** Notes and due date; `null` clears a field. */
 export function useUpdateBooking() {
   const { client } = useDashboardApi();
-  return useBookingMutation(
+  return useBookingUpdate(
     async ({
       id,
       ...body

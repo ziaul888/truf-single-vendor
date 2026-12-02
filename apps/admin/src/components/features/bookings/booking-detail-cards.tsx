@@ -112,7 +112,7 @@ export function BookingCustomerCard({ booking }: { booking: BookingDetail }) {
   );
 }
 
-export function BookingPaymentCard({ booking }: { booking: BookingDetail }) {
+export function BookingPaymentCard({ booking, detailsPending }: { booking: BookingDetail; detailsPending?: boolean }) {
   return (
     <Card>
       <CardHeader>
@@ -153,7 +153,9 @@ export function BookingPaymentCard({ booking }: { booking: BookingDetail }) {
 
         <Separator />
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payments</p>
-        {booking.payments.length === 0 ? (
+        {detailsPending ? (
+          <p className="text-muted-foreground">Refreshing payment history…</p>
+        ) : booking.payments.length === 0 ? (
           <p className="text-muted-foreground">No payments recorded.</p>
         ) : (
           <ul className="divide-y rounded-md border">

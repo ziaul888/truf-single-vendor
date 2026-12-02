@@ -20,6 +20,7 @@ import { ConfirmationFrame } from "./confirmation-frame";
 import { PortalBottomAction } from "@/components/portal/portal-bottom-action";
 
 const NOT_FOUND_BODY = "Use the link in your email, or open it from My bookings.";
+const STATUS_REFRESH_MS = 15_000;
 
 /** Loads the booking by its signed link and shows the view for its current state. */
 export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail }: {
@@ -35,13 +36,21 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
     queryKey,
     queryFn: () => getPublicBooking(id, token ?? "", slug),
     enabled: !!token,
-    // Right after Stripe redirects back the webhook may not have landed yet: poll ~20s.
-    refetchInterval: (q) =>
-      q.state.data && !paymentLanded(q.state.data, paidBefore) && q.state.dataUpdateCount <= MAX_POLLS
-        ? POLL_INTERVAL_MS
-        : q.state.data?.balance && q.state.data.balance.amount > 0 &&
-          (q.state.data.status === "pending" || q.state.data.status === "confirmed")
-          ? 15_000 : false,
+    refetchOnWindowFocus: "always",
+    refetchInterval: ({ state }) => {
+      const current = state.data;
+      if (!current || (state.error instanceof PortalApiError && state.error.code === "BOOKING_NOT_FOUND")) {
+        return false;
+      }
+      // Stripe's webhook usually arrives shortly after the customer returns.
+      if (!paymentLanded(current, paidBefore) && state.dataUpdateCount <= MAX_POLLS) {
+        return POLL_INTERVAL_MS;
+      }
+      const refundPending = current.cancellation?.refunds.some((refund) => refund.status === "pending");
+      return current.status === "pending" || current.status === "confirmed" || refundPending
+        ? STATUS_REFRESH_MS
+        : false;
+    },
     // A wrong or missing token is a 404 with a code; retrying won't help.
     retry: (count, err) => !(err instanceof PortalApiError && err.code) && count < 2,
   });
@@ -83,7 +92,8 @@ export function ConfirmationView({ id, token, venueName, venuePhone, venueEmail 
   // Stripe polling gave up after ~20s and the payment still hasn't shown up: say so
   // instead of going silent (the hero switches from "Confirming" to "Waiting for payment").
   const paymentStalled = paidBefore !== null && !!booking && !paymentLanded(booking, paidBefore) && polls > MAX_POLLS;
-  const onUpdated = (updated: PublicBooking) => {
+  const onUpdated = async (updated: PublicBooking) => {
+    await queryClient.cancelQueries({ queryKey, exact: true });
     queryClient.setQueryData(queryKey, updated);
     void queryClient.invalidateQueries({ queryKey: customerBookingsKey(slug) });
   };

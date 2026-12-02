@@ -53,11 +53,6 @@ export function AccountSkeleton({ className }: { className?: string }) {
       <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
         <PersonalDetailsSkeleton />
         <div className="space-y-4 sm:space-y-6">
-          <section className={accountCardClass}>
-            <SkeletonLine className="h-6 w-28" />
-            <SkeletonLine className="mt-1 w-48 max-w-full" />
-            <SkeletonBlock className="mt-4 h-11 w-32 rounded-lg" />
-          </section>
           <BookingsCardSkeleton />
           <section className={accountCardClass}>
             <SkeletonLine className="h-6 w-20" />

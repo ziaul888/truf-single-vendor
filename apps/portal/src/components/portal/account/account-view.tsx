@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { useCustomerSession, useCustomerSignOut } from "./use-customer-session";
 import { CustomerProfileForm } from "./customer-profile-form";
 import { AccountBookingsCard } from "./account-bookings-card";
-import { SignInEmail } from "./sign-in-email";
 import { LinkPhoneForm } from "./link-phone-form";
 import { AccountLoadError, SignedOut } from "./my-bookings-view";
 import { AccountSkeleton, accountCardClass, accountPageClass } from "@/components/portal/loading/account-skeletons";
@@ -103,7 +102,6 @@ export function AccountView() {
         </section>
 
         <div className="space-y-4 sm:space-y-6">
-          <SignInEmail session={s} />
           <AccountBookingsCard />
           <section className={accountCardClass}>
             <h2 className="flex items-center gap-2 font-bold"><LogOut className="h-4 w-4 text-primary" aria-hidden />Sign out</h2>

@@ -4,6 +4,7 @@ import { DashboardPageHeader } from "@/components/features/dashboard/page-header
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useBookingDetail } from "@/hooks/useBookings";
@@ -73,13 +74,15 @@ function NotFoundState({ notFound, onRetry }: { notFound: boolean; onRetry: () =
 export default function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { data: booking, isLoading, isError, error, refetch } = useBookingDetail(id);
+  const { data: booking, isLoading, isError, isFetching, error, refetch } = useBookingDetail(id);
   const [dialog, setDialog] = useState<DialogName>(null);
   const closeDialog = (open: boolean) => { if (!open) setDialog(null); };
 
   if (isLoading) return <DetailSkeleton />;
 
-  if (isError || !booking) {
+  const errorStatus = isAxiosError(error) ? error.response?.status : undefined;
+  const refreshFailed = isError && booking?.needsDetailRefresh && (errorStatus === undefined || errorStatus >= 500);
+  if (!booking || (isError && !refreshFailed)) {
     const code = isError ? toApiFailure(error).code : "BOOKING_NOT_FOUND";
     return <NotFoundState notFound={code === "BOOKING_NOT_FOUND" || code === "VALIDATION_FAILED"} onRetry={() => refetch()} />;
   }
@@ -117,13 +120,24 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
         ))}
       </DashboardPageHeader>
 
+      {refreshFailed && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
+          <p>Couldn’t refresh the payment and activity details.</p>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          {booking.status === "cancelled" && booking.refund && <RefundCard booking={booking} />}
+          {booking.status === "cancelled" && booking.refund && (
+            <RefundCard booking={booking} detailsPending={booking.needsDetailRefresh} />
+          )}
           <BookingInfoCard booking={booking} onEdit={booking.status === "cancelled" ? undefined : () => setDialog("edit")} />
           {booking.seriesId && <SeriesCard seriesId={booking.seriesId} currentBookingId={booking.id} />}
           <BookingCustomerCard booking={booking} />
-          <BookingPaymentCard booking={booking} />
+          <BookingPaymentCard booking={booking} detailsPending={booking.needsDetailRefresh} />
         </div>
 
         <BookingDetailSidebar booking={booking} />

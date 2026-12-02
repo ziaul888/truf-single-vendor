@@ -235,16 +235,16 @@ export function CheckoutForm({
           before the form is filled in — card works without signing in. */}
       {!session && !sessionPending && (
         <p role="status" className="rounded-lg border bg-muted/40 p-4 text-sm">
-          {method !== "card" ? (
-            <>
-              <strong>Cash, bKash and Nagad need phone sign-in.</strong> Sign in now so your payment details aren&apos;t lost.
-            </>
+          {needsSignIn ? (
+            <strong>Sign in with your phone to pay with cash, bKash or Nagad.</strong>
           ) : (
-            <>Cash, bKash and Nagad need phone sign-in — card works without signing in.</>
-          )}{" "}
-          <CustomerSignInLink href={signInHref} className="font-semibold underline underline-offset-4">
-            Sign in with phone
-          </CustomerSignInLink>
+            <>
+              Cash, bKash and Nagad need phone sign-in. You can pay by card as a guest.{" "}
+              <CustomerSignInLink href={signInHref} className="font-semibold underline underline-offset-4">
+                Sign in with phone
+              </CustomerSignInLink>
+            </>
+          )}
         </p>
       )}
       <div>

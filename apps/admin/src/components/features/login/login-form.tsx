@@ -69,13 +69,18 @@ export function LoginForm() {
       if (!json.success) return showFailure(json);
       await queryClient.cancelQueries();
       queryClient.clear();
+      const from = safeRedirectPath(searchParams.get("from"));
       if (json.data?.audience === "owner" || json.data?.audience === "tenant-staff") {
-        const from = searchParams.get("from");
-        const dashboard = from === "/admin" || from?.startsWith("/admin/") ? "/admin" : "/dashboard";
-        window.location.assign(json.data.tenant?.setupComplete ? dashboard : `${dashboard}/settings/general`);
+        const target = new URL(from, window.location.origin);
+        const dashboard = target.origin === window.location.origin
+          ? target.pathname.match(/^\/(?:admin|dashboard)(?=\/|$)/)?.[0]
+          : undefined;
+        const destination = dashboard ? `${target.pathname}${target.search}${target.hash}` : "/dashboard";
+        const setup = `${dashboard ?? "/dashboard"}/settings/general`;
+        window.location.assign(json.data.tenant?.setupComplete ? destination : setup);
         return;
       }
-      router.push(safeRedirectPath(searchParams.get("from")));
+      router.push(from);
       router.refresh();
     } catch {
       setServerError("Cannot reach the server. Please try again.");

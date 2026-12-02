@@ -1,4 +1,5 @@
 import axios from "axios";
+import { redirectToLogin } from "./redirect-to-login";
 export const ownerApi = axios.create({ baseURL: "/api/v1/owner" });
 ownerApi.interceptors.request.use((request) => {
   if (
@@ -10,11 +11,6 @@ ownerApi.interceptors.request.use((request) => {
   return request;
 });
 ownerApi.interceptors.response.use(undefined, (error) => {
-  if (
-    error.response?.status === 401 &&
-    typeof window !== "undefined" &&
-    window.location.pathname !== "/login"
-  )
-    window.location.assign("/login");
+  if (error.response?.status === 401) redirectToLogin();
   return Promise.reject(error);
 });
