@@ -1,0 +1,310 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDown, Layers3, ReceiptText } from "lucide-react";
+import { PlanFeaturesList } from "@/components/plan-features-list";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ownerApi } from "@/lib/owner-api";
+import { displayBillingDate, formatBdt } from "@/lib/platform-billing";
+import type { ApiSuccess } from "@/types/api";
+import type { OwnerUser } from "@/types/owner";
+import type {
+  InvoiceStatus,
+  OwnerBilling,
+  PlatformPlan,
+  SubscriptionStatus,
+} from "@/types/platform-billing";
+import { SettingsLoadError, SettingsLoading } from "./settings-load-state";
+import { SettingsPageHeader } from "./settings-page-header";
+
+const statusLabels = {
+  pending: "Awaiting payment",
+  scheduled: "Scheduled",
+  active: "Active",
+  trialing: "On trial",
+  trial_ended: "Trial ended",
+  past_due: "Past due",
+  cancelled: "Cancelled",
+  issued: "Unpaid",
+  overdue: "Overdue",
+  paid: "Paid",
+  void: "Voided",
+} satisfies Record<SubscriptionStatus | InvoiceStatus, string>;
+
+export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
+  const billing = useQuery({
+    queryKey: ["owner", owner.id, owner.tenant.id, "billing"],
+    queryFn: async ({ signal }) =>
+      (await ownerApi.get<ApiSuccess<OwnerBilling>>("/billing", { signal })).data.data,
+    retry: false,
+  });
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-2">
+      <SettingsPageHeader
+        title="Subscription"
+        description={`Plan and billing for ${owner.tenant.name}`}
+      >
+        <Button asChild variant="outline" className="min-h-11">
+          <a href="#compare-plans">
+            Compare plans <ArrowDown aria-hidden />
+          </a>
+        </Button>
+      </SettingsPageHeader>
+
+      {owner.tenant.status === "suspended" && (
+        <p className="bg-muted rounded-lg border p-4 text-sm">
+          This turf is suspended. Contact your platform administrator to restore access.
+        </p>
+      )}
+
+      {billing.isPending ? (
+        <div role="status" aria-label="Loading subscription">
+          <SettingsLoading />
+        </div>
+      ) : billing.isError ? (
+        <SettingsLoadError what="subscription details" onRetry={() => void billing.refetch()} />
+      ) : (
+        <>
+          <CurrentPlan subscription={billing.data.subscription} features={owner.tenant.features} />
+          <SubscriptionInvoices
+            subscription={billing.data.subscription}
+            invoices={billing.data.invoices}
+          />
+        </>
+      )}
+
+      <PlanComparison />
+    </div>
+  );
+}
+
+function CurrentPlan({
+  subscription,
+  features,
+}: {
+  subscription: OwnerBilling["subscription"];
+  features: OwnerUser["tenant"]["features"];
+}) {
+  const trialEndsOn = subscription?.trialEndsOn;
+
+  return (
+    <section
+      aria-labelledby="current-plan"
+      className="bg-card overflow-hidden rounded-xl border shadow-xs"
+    >
+      <div className="bg-primary/5 flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-6">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-lg">
+            <Layers3 className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 id="current-plan" className="text-muted-foreground text-sm font-medium">
+              Current plan
+            </h2>
+            <p className="text-xl font-bold wrap-break-word">
+              {subscription?.planName ?? "No plan assigned"}
+            </p>
+          </div>
+        </div>
+        {subscription && (
+          <Badge variant="outline" className="bg-background">
+            {statusLabels[subscription.status]}
+          </Badge>
+        )}
+      </div>
+
+      {subscription ? (
+        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <dl className="bg-muted/50 grid grid-cols-2 gap-4 rounded-lg border p-3 sm:p-4">
+              <BillingFact
+                label={trialEndsOn ? "Trial price" : "Agreed price"}
+                value={trialEndsOn ? "Free" : formatBdt(subscription.amount)}
+              />
+              <BillingFact
+                label={trialEndsOn ? "Trial ends" : "Billing cycle"}
+                value={
+                  trialEndsOn
+                    ? displayBillingDate(trialEndsOn)
+                    : subscription.interval === "monthly"
+                      ? "Monthly"
+                      : "Yearly"
+                }
+              />
+              <BillingFact label="Start date" value={displayBillingDate(subscription.startDate)} />
+              {!trialEndsOn && (
+                <BillingFact
+                  label="Paid until"
+                  value={
+                    subscription.paidThrough
+                      ? displayBillingDate(subscription.paidThrough)
+                      : "No payment recorded"
+                  }
+                />
+              )}
+            </dl>
+            {subscription.cancelAtPeriodEnd &&
+              subscription.paidThrough &&
+              subscription.status !== "cancelled" && (
+                <p className="text-muted-foreground text-sm">
+                  Renewal is cancelled. Access continues until the paid period ends.
+                </p>
+              )}
+          </div>
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">Included in your plan</h3>
+            <PlanFeaturesList features={features} />
+          </div>
+        </div>
+      ) : (
+        <p className="text-muted-foreground p-4 text-sm sm:p-6">
+          Compare plans below and contact your platform administrator to set up a subscription.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function SubscriptionInvoices({ subscription, invoices }: OwnerBilling) {
+  const hasOpenInvoice = invoices.some(({ status }) => status === "issued" || status === "overdue");
+  const nextStep = hasOpenInvoice
+    ? "Review the amount and due date. Give your platform administrator the invoice number to confirm payment instructions and verification."
+    : renewalNote(subscription);
+
+  return (
+    <section
+      aria-labelledby="subscription-invoices"
+      className="bg-card space-y-4 rounded-xl border p-4 shadow-xs sm:p-6"
+    >
+      <div className="space-y-1">
+        <h2 id="subscription-invoices" className="flex items-center gap-2 font-semibold">
+          <ReceiptText className="text-muted-foreground size-4" aria-hidden />
+          Invoices and renewal
+        </h2>
+        {nextStep && <p className="text-muted-foreground text-sm">{nextStep}</p>}
+      </div>
+      {invoices.length ? (
+        <ul className="divide-y border-t">
+          {invoices.map((invoice) => (
+            <li
+              key={invoice.id}
+              className="grid gap-2 py-3 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4"
+            >
+              <div className="min-w-0 text-sm wrap-break-word">
+                <p className="font-medium">{invoice.number}</p>
+                <p className="text-muted-foreground">
+                  {invoice.planName} · {displayBillingDate(invoice.periodStart)} to{" "}
+                  {displayBillingDate(invoice.periodEnd)}
+                </p>
+              </div>
+              <div className="text-sm sm:text-right">
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <span className="font-semibold tabular-nums">{formatBdt(invoice.amount)}</span>
+                  <Badge variant="outline">{statusLabels[invoice.status]}</Badge>
+                </div>
+                <p className="text-muted-foreground mt-1">
+                  Due {displayBillingDate(invoice.dueOn)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground border-t pt-4 text-sm">No invoices yet.</p>
+      )}
+    </section>
+  );
+}
+
+function renewalNote(subscription: OwnerBilling["subscription"]) {
+  if (!subscription) return null;
+  if (subscription.cancelAtPeriodEnd || subscription.status === "cancelled") {
+    return "Contact your platform administrator if you want to resume your subscription.";
+  }
+  if (subscription.trialEndsOn) {
+    return "Compare paid plans below. Your platform administrator can confirm when a paid plan would start.";
+  }
+  if (subscription.status === "pending") {
+    return "Contact your platform administrator to confirm your first invoice and payment.";
+  }
+  return "Contact your platform administrator to request a renewal invoice and confirm the next billing period.";
+}
+
+function PlanComparison() {
+  const plans = useQuery({
+    queryKey: ["owner-applications", "plans"],
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/api/v1/owner-applications/plans", {
+        signal,
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Could not load available plans");
+      return ((await response.json()) as ApiSuccess<PlatformPlan[]>).data;
+    },
+    retry: false,
+  });
+
+  return (
+    <section
+      id="compare-plans"
+      aria-labelledby="compare-plans-heading"
+      className="scroll-mt-4 space-y-4"
+    >
+      <div className="space-y-1">
+        <h2 id="compare-plans-heading" className="text-lg font-semibold">
+          Compare plans
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          Review prices and features, then ask your platform administrator to confirm the cost and
+          start date of a plan change.
+        </p>
+      </div>
+      {plans.isPending ? (
+        <div role="status" aria-label="Loading available plans">
+          <SettingsLoading />
+        </div>
+      ) : plans.isError ? (
+        <SettingsLoadError what="available plans" onRetry={() => void plans.refetch()} />
+      ) : plans.data.length === 0 ? (
+        <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+          No plans are currently listed.
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {plans.data.map((plan) => (
+            <article key={plan.id} className="bg-card space-y-4 rounded-xl border p-4 shadow-xs">
+              <div className="space-y-1 wrap-break-word">
+                <h3 className="font-semibold">{plan.name}</h3>
+                {plan.description && (
+                  <p className="text-muted-foreground text-sm">{plan.description}</p>
+                )}
+              </div>
+              <dl className="bg-muted/50 grid grid-cols-2 gap-3 rounded-lg p-3">
+                {plan.trialDays ? (
+                  <BillingFact label="Trial" value={`Free for ${plan.trialDays} days`} />
+                ) : (
+                  <>
+                    <BillingFact label="Monthly" value={formatBdt(plan.monthlyAmount)} />
+                    <BillingFact label="Yearly" value={formatBdt(plan.yearlyAmount)} />
+                  </>
+                )}
+              </dl>
+              <PlanFeaturesList features={plan.features} />
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BillingFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 wrap-break-word">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="mt-1 text-sm font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}

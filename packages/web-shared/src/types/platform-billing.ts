@@ -77,6 +77,18 @@ export interface TenantBilling {
   subscription: PlatformSubscription | null;
   recentInvoices: PlatformInvoice[];
 }
+export interface OwnerBilling {
+  subscription: Pick<
+    PlatformSubscription,
+    "id" | "planName" | "interval" | "amount" | "currency" | "startDate" | "paidThrough" |
+      "trialEndsOn" | "status" | "cancelAtPeriodEnd"
+  > | null;
+  invoices: Pick<
+    PlatformInvoice,
+    "id" | "number" | "planName" | "interval" | "amount" | "currency" | "periodStart" |
+      "periodEnd" | "dueOn" | "status" | "createdAt"
+  >[];
+}
 export interface PlatformActivity {
   id: string;
   action: string;

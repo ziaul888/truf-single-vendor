@@ -10,11 +10,13 @@ import { useMe } from "@/hooks/useMe";
 import { featureForDashboardPath, hasPlanFeature, PLAN_FEATURE_DETAILS } from "@/lib/plan-features";
 
 const GENERAL = "/dashboard/settings/general";
+const SUBSCRIPTION = "/dashboard/settings/subscription";
 const SETTINGS_PAGES = new Set([
   GENERAL,
   "/dashboard/settings/appearance",
   "/dashboard/settings/booking",
   "/dashboard/settings/payments",
+  SUBSCRIPTION,
   "/dashboard/settings/website",
   "/dashboard/settings/notifications",
   "/dashboard/settings/access",
@@ -37,7 +39,7 @@ export function TenantDashboardContent({ children }: { children: ReactNode }) {
   if (owner.isError)
     return <SettingsLoadError what="turf account" onRetry={() => owner.refetch()} />;
   if (!tenant || blockedBySetup) return <SettingsLoading />;
-  if (tenant.status === "suspended") {
+  if (tenant.status === "suspended" && dashboardPath !== SUBSCRIPTION) {
     return (
       <ModuleNotice
         title="Turf suspended"

@@ -30,6 +30,7 @@ import {
   History,
   Undo2,
   Palette,
+  Receipt,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { featureForDashboardPath, hasPlanFeature, type PlanFeature } from "@/lib/plan-features";
@@ -149,6 +150,7 @@ export const NAV: NavGroup[] = [
           { label: "Website", href: "/dashboard/settings/website", icon: Globe },
           { label: "Booking", href: "/dashboard/settings/booking", icon: CalendarCog },
           { label: "Payments", href: "/dashboard/settings/payments", icon: Wallet },
+          { label: "Subscription", href: "/dashboard/settings/subscription", icon: Receipt, ownerOnly: true },
           { label: "Notifications", href: "/dashboard/settings/notifications", icon: Bell },
           { label: "Access", href: "/dashboard/settings/access", icon: ShieldCheck },
           { label: "System", href: "/dashboard/settings/system", icon: Database },

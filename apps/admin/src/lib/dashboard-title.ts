@@ -2,6 +2,7 @@ import { NAV } from "@/components/sidebar-nav-data";
 
 const pages = new Map([
   ["/dashboard/profile", "My profile"],
+  ["/dashboard/settings/subscription", "Subscription"],
   ["/dashboard/slots", "Slot management"],
   ["/dashboard/slots/activity", "Slot activity"],
   ["/dashboard/slots/closures", "Venue closures"],
