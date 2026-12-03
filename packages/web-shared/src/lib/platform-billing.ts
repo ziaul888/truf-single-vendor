@@ -47,3 +47,15 @@ export const displayBillingDate = (value: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(
     new Date(value.length === 10 ? `${value}T00:00:00Z` : value)
   );
+
+/**
+ * True when a billing date (YYYY-MM-DD, or a datetime) falls after today
+ * (Asia/Dhaka). Paid access runs through the paidThrough date itself, so a
+ * subscription whose paidThrough is today no longer has a future paid period.
+ * Compare the calendar day only: a status flip to "cancelled" must not hide
+ * a still-future paid period.
+ */
+export function isFutureBillingDate(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return value.slice(0, 10) > billingTodayInput();
+}

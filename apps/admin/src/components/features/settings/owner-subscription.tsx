@@ -7,7 +7,7 @@ import { PlanFeaturesList } from "@/components/plan-features-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ownerApi } from "@/lib/owner-api";
-import { displayBillingDate, formatBdt } from "@/lib/platform-billing";
+import { displayBillingDate, formatBdt, isFutureBillingDate } from "@/lib/platform-billing";
 import type { ApiSuccess } from "@/types/api";
 import type { OwnerUser } from "@/types/owner";
 import type {
@@ -97,6 +97,7 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
             quote={account.renewal}
             invoice={unpaidInvoice}
             invoices={account.invoices}
+            subscription={currentSubscription}
             onInvoice={updateInvoice}
           />
         )}
@@ -163,6 +164,13 @@ function CurrentPlan({
   features: OwnerUser["tenant"]["features"];
 }) {
   const trialEndsOn = subscription?.trialEndsOn;
+  // Key the reassurance off the paid period, not the status: the backend may
+  // flip status to "cancelled" at cancellation time while paidThrough is
+  // still in the future, and access still continues until then.
+  const renewalCancelledButPaid =
+    (subscription?.cancelAtPeriodEnd || subscription?.status === "cancelled") &&
+    !!subscription?.paidThrough &&
+    isFutureBillingDate(subscription.paidThrough);
 
   return (
     <section
@@ -226,13 +234,12 @@ function CurrentPlan({
                 />
               )}
             </dl>
-            {subscription.cancelAtPeriodEnd &&
-              subscription.paidThrough &&
-              subscription.status !== "cancelled" && (
-                <p className="text-muted-foreground text-sm">
-                  Renewal is cancelled. Access continues until the paid period ends.
-                </p>
-              )}
+            {renewalCancelledButPaid && subscription.paidThrough && (
+              <p className="text-muted-foreground text-sm">
+                Renewal is cancelled. Access continues until the paid period ends on{" "}
+                {displayBillingDate(subscription.paidThrough)}.
+              </p>
+            )}
           </div>
           <div className="space-y-3">
             <h3 className="text-sm font-semibold">Included in your plan</h3>
@@ -312,10 +319,19 @@ function SubscriptionInvoices({
 function renewalNote(subscription: OwnerBilling["subscription"]) {
   if (!subscription) return null;
   if (subscription.cancelAtPeriodEnd || subscription.status === "cancelled") {
-    return "Contact your platform administrator if you want to resume your subscription.";
+    // A cancelled subscription whose paid period is still in the future keeps
+    // its access until then; resuming needs a new subscription from the admin.
+    if (subscription.paidThrough && isFutureBillingDate(subscription.paidThrough)) {
+      return `Paid access continues until ${displayBillingDate(subscription.paidThrough)}. To resume your subscription, contact your platform administrator to assign a new subscription.`;
+    }
+    return "Your subscription has ended. Contact your platform administrator to set up a new subscription.";
   }
   if (subscription.trialEndsOn) {
-    return "Compare paid plans below. Your platform administrator can confirm when a paid plan would start.";
+    // The trial owner converts by choosing a paid plan below (plan change);
+    // a renewal invoice would only renew the free trial plan.
+    return subscription.status === "trial_ended"
+      ? `Your free trial ended on ${displayBillingDate(subscription.trialEndsOn)}. Choose a paid plan below to start — your platform administrator verifies the payment.`
+      : `Your free trial ends on ${displayBillingDate(subscription.trialEndsOn)}. Choose a paid plan below to start — your platform administrator verifies the payment.`;
   }
   if (subscription.status === "pending") {
     return "Contact your platform administrator to confirm your first invoice and payment.";

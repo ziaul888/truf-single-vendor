@@ -19,9 +19,10 @@ import {
 } from "@/components/ui/dialog";
 import { toApiFailure } from "@/lib/api-error";
 import { ownerApi } from "@/lib/owner-api";
-import { displayBillingDate, formatBdt, subscriptionMethodLabels } from "@/lib/platform-billing";
+import { displayBillingDate, formatBdt, isFutureBillingDate, subscriptionMethodLabels } from "@/lib/platform-billing";
 import type { ApiSuccess } from "@/types/api";
 import type {
+  OwnerBilling,
   OwnerInvoice,
   OwnerRenewalQuote,
   SubscriptionPaymentInstructions,
@@ -33,11 +34,13 @@ export function SubscriptionRenewal({
   quote,
   invoice,
   invoices,
+  subscription,
   onInvoice,
 }: {
   quote?: OwnerRenewalQuote | null;
   invoice?: OwnerInvoice;
   invoices: OwnerInvoice[];
+  subscription?: OwnerBilling["subscription"];
   onInvoice: (invoice: OwnerInvoice) => Promise<void>;
 }) {
   const [selection, setSelection] = useState<{
@@ -55,6 +58,16 @@ export function SubscriptionRenewal({
   const period = details ?? selectedQuote;
   const alreadyPaid = details?.status === "paid";
   const cancelled = details?.status === "void";
+  // A trial (Kickoff free 14 days, trialEndsOn set, paidThrough NULL) has no
+  // renewal quote. It converts via plan change — choosing a paid plan below —
+  // never via a renewal invoice: a period-0 renewal would just renew the
+  // free Kickoff plan for ৳0 instead of moving the owner onto paid Pro.
+  const canConvertTrial =
+    !!subscription &&
+    !!subscription.trialEndsOn &&
+    !subscription.paidThrough &&
+    subscription.status !== "cancelled" &&
+    !subscription.cancelAtPeriodEnd;
 
   function changeOpen(next: boolean) {
     if (createInvoice.isPending) return;
@@ -66,7 +79,42 @@ export function SubscriptionRenewal({
     }
   }
 
-  if (!quote && !invoice && !selection) return null;
+  // Never render nothing while a subscription exists: with no quote and no
+  // open invoice the owner still gets an explicit affordance — for a trial,
+  // "Start paid plan" points at the plan comparison below (plan change to a
+  // paid plan), otherwise a disabled Renew button with the reason why.
+  if (!quote && !invoice && !selection) {
+    if (canConvertTrial) {
+      return (
+        <Button asChild className="min-h-11">
+          <a href="#compare-plans">Start paid plan</a>
+        </Button>
+      );
+    }
+    if (subscription) return <RenewUnavailable subscription={subscription} />;
+    return null;
+  }
+
+  const dialogTitle = cancelled
+    ? "Invoice voided"
+    : alreadyPaid
+      ? details.amount === 0
+        ? "Renewal confirmed"
+        : "Payment verified"
+      : details?.planChange
+        ? "Pay the invoice using an available method. The new plan starts when the platform administrator verifies the payment."
+        : details
+          ? "Payment instructions"
+          : "Renew subscription";
+  const dialogDescription = cancelled
+    ? "Contact your platform administrator for help with this invoice."
+    : alreadyPaid
+      ? details.amount === 0
+        ? "Subscription credit covered this invoice."
+        : "This invoice has been paid."
+      : details
+        ? "Pay the invoice using an available method. Your platform administrator will verify the payment."
+        : "Review the next billing period and amount before creating an invoice.";
 
   return (
     <Dialog open={selection !== null} onOpenChange={changeOpen}>
@@ -80,30 +128,8 @@ export function SubscriptionRenewal({
       )}
       <ResponsiveDialogContent>
         <DialogHeader className="pr-8">
-          <DialogTitle>
-            {cancelled
-              ? "Invoice voided"
-              : alreadyPaid
-                ? details.amount === 0
-                  ? "Renewal confirmed"
-                  : "Payment verified"
-                : details?.planChange
-                  ? "Pay the invoice using an available method. The new plan starts when the platform administrator verifies the payment."
-                  : details
-                    ? "Payment instructions"
-                    : "Renew subscription"}
-          </DialogTitle>
-          <DialogDescription>
-            {cancelled
-              ? "Contact your platform administrator for help with this invoice."
-              : alreadyPaid
-                ? details.amount === 0
-                  ? "Subscription credit covered this invoice."
-                  : "This invoice has been paid."
-                : details
-                  ? "Pay the invoice using an available method. Your platform administrator will verify the payment."
-                  : "Review the next billing period and amount before creating an invoice."}
-          </DialogDescription>
+          <DialogTitle>{dialogTitle}</DialogTitle>
+          <DialogDescription>{dialogDescription}</DialogDescription>
         </DialogHeader>
 
         {period && <RenewalSummary period={period} invoice={details} />}
@@ -138,6 +164,51 @@ export function SubscriptionRenewal({
       </ResponsiveDialogContent>
     </Dialog>
   );
+}
+
+function RenewUnavailable({
+  subscription,
+}: {
+  subscription: NonNullable<OwnerBilling["subscription"]>;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <Button disabled className="min-h-11">
+        <RefreshCw aria-hidden />
+        Renew subscription
+      </Button>
+      <p className="text-muted-foreground max-w-72 text-xs">
+        {renewUnavailableReason(subscription)}
+      </p>
+    </div>
+  );
+}
+
+function renewUnavailableReason(
+  subscription: NonNullable<OwnerBilling["subscription"]>
+): string {
+  if (subscription.cancelAtPeriodEnd || subscription.status === "cancelled") {
+    if (subscription.paidThrough && isFutureBillingDate(subscription.paidThrough)) {
+      return `Paid access continues until ${displayBillingDate(subscription.paidThrough)}. To resume, ask your platform administrator to assign a new subscription.`;
+    }
+    return "This subscription has ended. Contact your platform administrator to set up a new subscription.";
+  }
+  if (subscription.status === "pending") {
+    return "Your first invoice is awaiting payment confirmation. Contact your platform administrator to confirm it.";
+  }
+  if (subscription.status === "scheduled") {
+    return `Your subscription starts on ${displayBillingDate(subscription.startDate)}. Renewal will be available after it starts.`;
+  }
+  if (subscription.status === "past_due") {
+    return "Your subscription is past due. Contact your platform administrator to settle the outstanding amount.";
+  }
+  if (subscription.status === "trial_ended") {
+    return "Your trial has ended. Contact your platform administrator to start a paid plan.";
+  }
+  if (subscription.paidThrough) {
+    return `No renewal invoice is available yet. Your paid access runs until ${displayBillingDate(subscription.paidThrough)}.`;
+  }
+  return "No renewal invoice is available yet. Contact your platform administrator if you need to renew.";
 }
 
 function RenewalSummary({

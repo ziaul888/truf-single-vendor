@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTenantActivity, useTenantBilling } from "@/hooks/usePlatformBilling";
-import { displayBillingDate, formatBdt } from "@/lib/platform-billing";
+import { displayBillingDate, formatBdt, isFutureBillingDate } from "@/lib/platform-billing";
 import { Button } from "@/components/ui/button";
 import { BillingDialog } from "./platform-billing-dialog";
 import { BillingStatus } from "./billing-parts";
@@ -19,7 +19,9 @@ export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; t
     <section className="bg-card space-y-6 rounded-2xl border p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Subscription and billing</h2>
-        {(!sub || sub.status === "cancelled" || sub.status === "trial_ended") && (
+        {(!sub ||
+          ((sub.status === "cancelled" || sub.status === "trial_ended") &&
+            !isFutureBillingDate(sub.paidThrough))) && (
           <BillingDialog
             label="Assign plan"
             title="Assign a subscription"
@@ -37,6 +39,15 @@ export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; t
           </BillingDialog>
         )}
       </div>
+      {sub &&
+        sub.paidThrough &&
+        (sub.status === "cancelled" || sub.status === "trial_ended") &&
+        isFutureBillingDate(sub.paidThrough) && (
+          <p className="text-muted-foreground text-sm">
+            Paid access runs until {displayBillingDate(sub.paidThrough)}. You can assign a new
+            plan after that date.
+          </p>
+        )}
       {sub ? (
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -71,7 +82,7 @@ export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; t
           {sub.cancelAtPeriodEnd && (
             <p className="bg-muted rounded-xl p-3 text-sm leading-relaxed">
               Renewal cancelled.{" "}
-              {sub.paidThrough && sub.status !== "cancelled"
+              {sub.paidThrough && isFutureBillingDate(sub.paidThrough)
                 ? `Paid access ends on ${displayBillingDate(sub.paidThrough)}.`
                 : "This subscription has ended."}
               {sub.cancelReason && (
