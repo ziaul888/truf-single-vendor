@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, Layers3, ReceiptText } from "lucide-react";
 import { PlanFeaturesList } from "@/components/plan-features-list";
@@ -19,6 +20,7 @@ import type {
 import { SettingsLoadError, SettingsLoading } from "./settings-load-state";
 import { SettingsPageHeader } from "./settings-page-header";
 import { SubscriptionRenewal } from "./subscription-renewal";
+import { ChangePlanDialog } from "./change-plan-dialog";
 
 const statusLabels = {
   pending: "Awaiting payment",
@@ -42,13 +44,31 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
     queryFn: async ({ signal }) =>
       (await ownerApi.get<ApiSuccess<OwnerBilling>>("/billing", { signal })).data.data,
     retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: ({ state }) =>
+      state.data?.invoices.some(
+        (invoice) =>
+          invoice.planChange && (invoice.status === "issued" || invoice.status === "overdue")
+      )
+        ? 20_000
+        : false,
   });
   const account = billing.data;
+  const currentSubscription = account?.subscription;
+  const comparePlansLink = useRef<HTMLAnchorElement>(null);
+  const [changePlan, setChangePlan] = useState<{
+    plan: PlatformPlan;
+    subscription: NonNullable<OwnerBilling["subscription"]>;
+  } | null>(null);
   const unpaidInvoice = account?.invoices.find(
     (invoice) =>
       invoice.subscriptionId === account.subscription?.id &&
       (invoice.status === "issued" || invoice.status === "overdue")
   );
+  const activeSubscriptionId = currentSubscription?.id;
+  useEffect(() => {
+    if (activeSubscriptionId) void queryClient.invalidateQueries({ queryKey: ["owner", "me"] });
+  }, [activeSubscriptionId, queryClient]);
 
   async function updateInvoice(invoice: OwnerInvoice) {
     await queryClient.cancelQueries({ queryKey: billingKey });
@@ -63,7 +83,7 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
         ),
       };
     });
-    void queryClient.invalidateQueries({ queryKey: billingKey });
+    await queryClient.invalidateQueries({ queryKey: billingKey });
   }
 
   return (
@@ -81,7 +101,7 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
           />
         )}
         <Button asChild variant="outline" className="min-h-11">
-          <a href="#compare-plans">
+          <a ref={comparePlansLink} href="#compare-plans">
             Compare plans <ArrowDown aria-hidden />
           </a>
         </Button>
@@ -101,12 +121,36 @@ export function OwnerSubscription({ owner }: { owner: OwnerUser }) {
         <SettingsLoadError what="subscription details" onRetry={() => void billing.refetch()} />
       ) : (
         <>
-          <CurrentPlan subscription={billing.data.subscription} features={owner.tenant.features} />
+          <CurrentPlan
+            subscription={billing.data.subscription}
+            features={billing.data.subscription?.features ?? owner.tenant.features}
+          />
           <SubscriptionInvoices {...billing.data} hasOpenInvoice={Boolean(unpaidInvoice)} />
         </>
       )}
 
-      <PlanComparison />
+      <PlanComparison
+        currentPlanId={currentSubscription?.planId}
+        onChangePlan={
+          currentSubscription?.canChangePlan && !unpaidInvoice
+            ? (plan) => setChangePlan({ plan, subscription: currentSubscription })
+            : undefined
+        }
+        pendingPlanChange={unpaidInvoice?.planChange ? unpaidInvoice.planName : undefined}
+        hasOpenInvoice={!!unpaidInvoice}
+      />
+      {changePlan && (
+        <ChangePlanDialog
+          plan={changePlan.plan}
+          subscriptionId={changePlan.subscription.id}
+          initialInterval={changePlan.subscription.interval}
+          onInvoice={updateInvoice}
+          onClose={() => {
+            setChangePlan(null);
+            requestAnimationFrame(() => comparePlansLink.current?.focus());
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -175,6 +219,12 @@ function CurrentPlan({
                   }
                 />
               )}
+              {!!subscription.creditBalance && (
+                <BillingFact
+                  label="Available credit"
+                  value={formatBdt(subscription.creditBalance)}
+                />
+              )}
             </dl>
             {subscription.cancelAtPeriodEnd &&
               subscription.paidThrough &&
@@ -232,8 +282,12 @@ function SubscriptionInvoices({
               <div className="min-w-0 text-sm wrap-break-word">
                 <p className="font-medium">{invoice.number}</p>
                 <p className="text-muted-foreground">
-                  {invoice.planName} · {displayBillingDate(invoice.periodStart)} to{" "}
-                  {displayBillingDate(invoice.periodEnd)}
+                  {invoice.planName} ·{" "}
+                  {invoice.planChange && invoice.status !== "paid"
+                    ? invoice.status === "void"
+                      ? "Plan change"
+                      : "Starts after payment verification"
+                    : `${displayBillingDate(invoice.periodStart)} to ${displayBillingDate(invoice.periodEnd)}`}
                 </p>
               </div>
               <div className="text-sm sm:text-right">
@@ -269,7 +323,17 @@ function renewalNote(subscription: OwnerBilling["subscription"]) {
   return null;
 }
 
-function PlanComparison() {
+function PlanComparison({
+  currentPlanId,
+  onChangePlan,
+  pendingPlanChange,
+  hasOpenInvoice,
+}: {
+  currentPlanId?: string;
+  onChangePlan?: (plan: PlatformPlan) => void;
+  pendingPlanChange?: string;
+  hasOpenInvoice: boolean;
+}) {
   const plans = useQuery({
     queryKey: ["owner-applications", "plans"],
     queryFn: async ({ signal }) => {
@@ -293,10 +357,14 @@ function PlanComparison() {
         <h2 id="compare-plans-heading" className="text-lg font-semibold">
           Compare plans
         </h2>
-        <p className="text-muted-foreground text-sm">
-          Review prices and features, then ask your platform administrator to confirm the cost and
-          start date of a plan change.
-        </p>
+        {pendingPlanChange && (
+          <p className="text-muted-foreground text-sm">
+            Change to {pendingPlanChange} is awaiting payment verification.
+          </p>
+        )}
+        {hasOpenInvoice && !pendingPlanChange && (
+          <p className="text-muted-foreground text-sm">Resolve the open invoice to change plans.</p>
+        )}
       </div>
       {plans.isPending ? (
         <div role="status" aria-label="Loading available plans">
@@ -313,7 +381,10 @@ function PlanComparison() {
           {plans.data.map((plan) => (
             <article key={plan.id} className="bg-card space-y-4 rounded-xl border p-4 shadow-xs">
               <div className="space-y-1 wrap-break-word">
-                <h3 className="font-semibold">{plan.name}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-semibold">{plan.name}</h3>
+                  {plan.id === currentPlanId && <Badge variant="outline">Current plan</Badge>}
+                </div>
                 {plan.description && (
                   <p className="text-muted-foreground text-sm">{plan.description}</p>
                 )}
@@ -329,6 +400,16 @@ function PlanComparison() {
                 )}
               </dl>
               <PlanFeaturesList features={plan.features} />
+              {onChangePlan && !plan.trialDays && plan.id !== currentPlanId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 w-full whitespace-normal"
+                  onClick={() => onChangePlan(plan)}
+                >
+                  Change to {plan.name}
+                </Button>
+              )}
             </article>
           ))}
         </div>

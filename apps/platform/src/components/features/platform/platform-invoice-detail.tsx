@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePlatformMe } from "@/hooks/usePlatform";
-import { usePlatformInvoice } from "@/hooks/usePlatformBilling";
+import { usePlatformCommand, usePlatformInvoice } from "@/hooks/usePlatformBilling";
 import { displayBillingDate, formatBdt } from "@/lib/platform-billing";
-import { PlatformBack, BillingStatus } from "./billing-parts";
+import { toApiFailure } from "@/lib/api-error";
+import { Button } from "@/components/ui/button";
+import type { PlatformInvoice } from "@/types/platform-billing";
+import { PlatformBack, BillingStatus, BillingError } from "./billing-parts";
 import { BillingDialog } from "./platform-billing-dialog";
 import { PlatformReceiptForm, receiptMethods } from "./platform-receipt-form";
 import { PlatformLoading, PlatformReadError } from "./platform-states";
@@ -11,6 +14,8 @@ export function PlatformInvoiceDetail({ id }: { id: string }) {
   const me = usePlatformMe(),
     query = usePlatformInvoice(me.data?.id, id),
     invoice = query.data;
+  const waitingForChangePayment =
+    invoice?.planChange && (invoice.status === "issued" || invoice.status === "overdue");
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PlatformBack href="/platform/invoices">Invoices</PlatformBack>
@@ -23,7 +28,7 @@ export function PlatformInvoiceDetail({ id }: { id: string }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-primary text-xs font-semibold tracking-widest uppercase">
-                Subscription invoice
+                {invoice.planChange ? "Plan change invoice" : "Subscription invoice"}
               </p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight break-all sm:text-3xl">
                 {invoice.number}
@@ -48,8 +53,15 @@ export function PlatformInvoiceDetail({ id }: { id: string }) {
               {[
                 ["Plan", invoice.planName],
                 ["Frequency", invoice.interval === "monthly" ? "Monthly" : "Yearly"],
-                ["Period starts", displayBillingDate(invoice.periodStart)],
-                ["Period ends", displayBillingDate(invoice.periodEnd)],
+                ...(waitingForChangePayment
+                  ? [["New billing cycle", "Starts on payment verification"]]
+                  : [
+                      ["Period starts", displayBillingDate(invoice.periodStart)],
+                      ["Period ends", displayBillingDate(invoice.periodEnd)],
+                    ]),
+                ...(invoice.creditApplied
+                  ? [["Credit applied", formatBdt(invoice.creditApplied)]]
+                  : []),
                 ["Payment due", displayBillingDate(invoice.dueOn)],
                 ["Created", displayBillingDate(invoice.createdAt)],
               ].map(([label, value]) => (
@@ -62,7 +74,9 @@ export function PlatformInvoiceDetail({ id }: { id: string }) {
             {["issued", "overdue"].includes(invoice.status) && (
               <div className="space-y-3 border-t pt-5">
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  Verify the full payment in your bKash, Nagad or bank account before recording it.
+                  {waitingForChangePayment && invoice.creditApplied
+                    ? `Verify the full payment was received on ${displayBillingDate(invoice.dueOn)}. Recording it activates the new plan.`
+                    : "Verify the full payment in your bKash, Nagad or bank account before recording it."}
                 </p>
                 <BillingDialog
                   label="Record payment"
@@ -79,6 +93,22 @@ export function PlatformInvoiceDetail({ id }: { id: string }) {
                     />
                   )}
                 </BillingDialog>
+                {waitingForChangePayment && (
+                  <BillingDialog
+                    label="Void plan change invoice"
+                    title="Void this plan change invoice?"
+                    description="Confirm payment was never received. The turf owner can then get a fresh quote."
+                  >
+                    {(close, setBusy) => (
+                      <VoidChangeInvoice
+                        userId={me.data?.id}
+                        invoiceId={invoice.id}
+                        close={close}
+                        setBusy={setBusy}
+                      />
+                    )}
+                  </BillingDialog>
+                )}
               </div>
             )}
             {invoice.status === "void" && (
@@ -109,6 +139,48 @@ export function PlatformInvoiceDetail({ id }: { id: string }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function VoidChangeInvoice({
+  userId,
+  invoiceId,
+  close,
+  setBusy,
+}: {
+  userId?: string;
+  invoiceId: string;
+  close: () => void;
+  setBusy: (busy: boolean) => void;
+}) {
+  const command = usePlatformCommand<Record<string, never>, PlatformInvoice>(
+    userId,
+    `/invoices/${invoiceId}/void-plan-change`
+  );
+
+  return (
+    <div className="space-y-3">
+      <BillingError message={command.isError ? toApiFailure(command.error).error : ""} />
+      <Button
+        type="button"
+        className="h-11 w-full"
+        variant="destructive"
+        disabled={command.isPending}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await command.mutateAsync({});
+            close();
+          } catch {
+            // The mutation error is shown in the dialog.
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {command.isPending ? "Voiding…" : "Confirm void"}
+      </Button>
     </div>
   );
 }

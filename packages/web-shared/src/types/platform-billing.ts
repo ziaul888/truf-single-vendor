@@ -35,6 +35,7 @@ export interface PlatformSubscription {
   interval: BillingInterval;
   currency: "bdt";
   amount: number;
+  creditBalance?: number;
   startDate: string;
   paidThrough: string | null;
   trialEndsOn?: string | null;
@@ -60,6 +61,8 @@ export interface PlatformInvoice {
   interval: BillingInterval;
   currency: "bdt";
   amount: number;
+  creditApplied?: number;
+  planChange?: boolean;
   status: InvoiceStatus;
   createdAt: string;
   receipt: {
@@ -78,11 +81,26 @@ export interface TenantBilling {
   recentInvoices: PlatformInvoice[];
 }
 export interface OwnerBilling {
-  subscription: Pick<
-    PlatformSubscription,
-    "id" | "planName" | "interval" | "amount" | "currency" | "startDate" | "paidThrough" |
-      "trialEndsOn" | "status" | "cancelAtPeriodEnd"
-  > | null;
+  subscription:
+    | (Pick<
+        PlatformSubscription,
+        | "id"
+        | "planName"
+        | "interval"
+        | "amount"
+        | "currency"
+        | "startDate"
+        | "paidThrough"
+        | "trialEndsOn"
+        | "status"
+        | "cancelAtPeriodEnd"
+      > & {
+        planId?: string;
+        creditBalance?: number;
+        canChangePlan?: boolean;
+        features?: PlanFeature[];
+      })
+    | null;
   invoices: OwnerInvoice[];
   renewal: OwnerRenewalQuote | null;
 }
@@ -94,6 +112,8 @@ export type OwnerInvoice = Pick<
   | "planName"
   | "interval"
   | "amount"
+  | "creditApplied"
+  | "planChange"
   | "currency"
   | "periodStart"
   | "periodEnd"
@@ -103,8 +123,28 @@ export type OwnerInvoice = Pick<
 >;
 export type OwnerRenewalQuote = Pick<
   PlatformInvoice,
-  "subscriptionId" | "periodIndex" | "periodStart" | "periodEnd" | "dueOn" | "amount" | "currency"
+  | "subscriptionId"
+  | "periodIndex"
+  | "periodStart"
+  | "periodEnd"
+  | "dueOn"
+  | "amount"
+  | "currency"
+  | "creditApplied"
 >;
+export interface OwnerPlanChangeQuote {
+  subscriptionId: string;
+  planId: string;
+  versionId: string;
+  planName: string;
+  interval: BillingInterval;
+  price: number;
+  credit: number;
+  creditApplied: number;
+  amount: number;
+  currency: "bdt";
+  quotedOn: string;
+}
 export interface PlatformActivity {
   id: string;
   action: string;

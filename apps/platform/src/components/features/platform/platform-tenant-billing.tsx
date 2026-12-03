@@ -163,9 +163,10 @@ const activityLabels: Record<string, string> = {
   owner_activated: "Owner account activated",
   tenant_created: "Turf account created",
   subscription_created: "Subscription assigned",
-  invoice_issued: "Renewal invoice created",
+  invoice_issued: "Invoice created",
   subscription_cancelled: "Subscription renewal cancelled",
   invoice_paid: "Payment recorded",
+  invoice_voided: "Invoice voided",
 };
 export function PlatformTenantActivity({
   userId,

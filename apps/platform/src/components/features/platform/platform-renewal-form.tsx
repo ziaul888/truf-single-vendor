@@ -22,6 +22,7 @@ export function PlatformRenewalForm({ userId, subscription, close, setBusy }: Pr
     userId,
     `/subscriptions/${subscription.id}/renewal-invoice`
   );
+  const credit = Math.min(subscription.amount, subscription.creditBalance ?? 0);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -42,6 +43,12 @@ export function PlatformRenewalForm({ userId, subscription, close, setBusy }: Pr
         {subscription.interval === "monthly" ? "month" : "year"}. Next period starts{" "}
         {subscription.paidThrough ? displayBillingDate(subscription.paidThrough) : "after payment"}.
       </p>
+      {credit > 0 && (
+        <p className="text-muted-foreground text-sm">
+          Available credit covers {formatBdt(credit)}. Amount due{" "}
+          {formatBdt(subscription.amount - credit)}.
+        </p>
+      )}
       <div className="space-y-2">
         <Label htmlFor="renewal-due">Payment due</Label>
         <Input

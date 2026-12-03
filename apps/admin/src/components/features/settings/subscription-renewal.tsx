@@ -84,16 +84,22 @@ export function SubscriptionRenewal({
             {cancelled
               ? "Invoice voided"
               : alreadyPaid
-                ? "Payment verified"
-                : details
-                  ? "Payment instructions"
-                  : "Renew subscription"}
+                ? details.amount === 0
+                  ? "Renewal confirmed"
+                  : "Payment verified"
+                : details?.planChange
+                  ? "Pay the invoice using an available method. The new plan starts when the platform administrator verifies the payment."
+                  : details
+                    ? "Payment instructions"
+                    : "Renew subscription"}
           </DialogTitle>
           <DialogDescription>
             {cancelled
               ? "Contact your platform administrator for help with this invoice."
               : alreadyPaid
-                ? "This invoice has been paid."
+                ? details.amount === 0
+                  ? "Subscription credit covered this invoice."
+                  : "This invoice has been paid."
                 : details
                   ? "Pay the invoice using an available method. Your platform administrator will verify the payment."
                   : "Review the next billing period and amount before creating an invoice."}
@@ -149,19 +155,29 @@ function RenewalSummary({
           <dd className="text-right font-medium [overflow-wrap:anywhere]">{invoice.number}</dd>
         </>
       )}
-      <dt className="text-muted-foreground">Billing period</dt>
+      <dt className="text-muted-foreground">
+        {invoice?.planChange && invoice.status !== "paid" ? "New cycle" : "Billing period"}
+      </dt>
       <dd className="text-right font-medium">
-        {displayBillingDate(period.periodStart)} to {displayBillingDate(period.periodEnd)}
+        {invoice?.planChange && invoice.status !== "paid"
+          ? "Starts after payment verification"
+          : `${displayBillingDate(period.periodStart)} to ${displayBillingDate(period.periodEnd)}`}
       </dd>
       <dt className="text-muted-foreground">Payment due</dt>
       <dd className="text-right font-medium">{displayBillingDate(period.dueOn)}</dd>
+      {!!period.creditApplied && (
+        <>
+          <dt className="text-muted-foreground">Credit applied</dt>
+          <dd className="text-right font-medium">{formatBdt(period.creditApplied)}</dd>
+        </>
+      )}
       <dt className="text-muted-foreground">Amount</dt>
       <dd className="text-right font-semibold tabular-nums">{formatBdt(period.amount)}</dd>
     </dl>
   );
 }
 
-function RenewalPaymentMethods() {
+export function RenewalPaymentMethods() {
   const instructions = useQuery({
     queryKey: ["owner-applications", "payment-methods"],
     queryFn: async ({ signal }) => {
