@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { BillingDialog } from "./platform-billing-dialog";
 import { BillingStatus } from "./billing-parts";
 import { PlatformSubscriptionForm } from "./platform-subscription-form";
-import { PlatformCancellationForm, PlatformRenewalForm } from "./platform-renewal-form";
+import { PlatformCancellationForm, PlatformRenewalForm, PlatformResumeForm } from "./platform-renewal-form";
 import { PlatformLoading, PlatformReadError } from "./platform-states";
 
 export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; tenantId: string }) {
@@ -107,6 +107,23 @@ export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; t
                 )}
               </BillingDialog>
             )}
+            {sub.status === "cancelled" &&
+              (isFutureBillingDate(sub.paidThrough) || isFutureBillingDate(sub.trialEndsOn)) && (
+                <BillingDialog
+                  label="Resume subscription"
+                  title="Resume subscription"
+                  description="Restore access for this turf until the end of its current period."
+                >
+                  {(close, setBusy) => (
+                    <PlatformResumeForm
+                      userId={userId}
+                      subscription={sub}
+                      close={close}
+                      setBusy={setBusy}
+                    />
+                  )}
+                </BillingDialog>
+              )}
             {!sub.cancelAtPeriodEnd &&
               sub.status !== "cancelled" &&
               sub.status !== "trial_ended" && (

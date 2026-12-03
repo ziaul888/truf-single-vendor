@@ -1,11 +1,17 @@
 "use client";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { usePlatformCommand } from "@/hooks/usePlatformBilling";
-import { billingTodayInput, displayBillingDate, formatBdt } from "@/lib/platform-billing";
+import {
+  billingTodayInput,
+  displayBillingDate,
+  formatBdt,
+  isFutureBillingDate,
+} from "@/lib/platform-billing";
 import { toApiFailure } from "@/lib/api-error";
 import type { PlatformInvoice, PlatformSubscription } from "@/types/platform-billing";
 import { BillingError } from "./billing-parts";
@@ -65,6 +71,63 @@ export function PlatformRenewalForm({ userId, subscription, close, setBusy }: Pr
       <BillingError message={error} />
       <Button className="h-11 w-full" type="submit" disabled={command.isPending}>
         {command.isPending ? "Creating…" : "Create renewal invoice"}
+      </Button>
+    </form>
+  );
+}
+/** Later of the still-future paidThrough / trialEndsOn dates, or null when neither remains. */
+function resumeAccessUntil(subscription: PlatformSubscription): string | null {
+  const dates = [subscription.paidThrough, subscription.trialEndsOn].filter(
+    (date): date is string => isFutureBillingDate(date)
+  );
+  if (!dates.length) return null;
+  return [...dates].sort().at(-1) ?? null;
+}
+export function PlatformResumeForm({ userId, subscription, close, setBusy }: Props) {
+  const command = usePlatformCommand<Record<string, never>, PlatformSubscription>(
+    userId,
+    `/subscriptions/${subscription.id}/resume`
+  );
+  const accessUntil = resumeAccessUntil(subscription);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!accessUntil) return;
+    setBusy(true);
+    try {
+      await command.mutateAsync({});
+      toast.success(`Subscription resumed until ${displayBillingDate(accessUntil)}`);
+      close();
+    } catch {
+      // The mutation error is shown inline below; the dialog stays open for retry.
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <p className="bg-muted rounded-xl p-3 text-sm leading-relaxed">
+        {accessUntil ? (
+          <>
+            Resume access until {displayBillingDate(accessUntil)}. This restores access until{" "}
+            {displayBillingDate(accessUntil)}. It does not clear the cancellation or re-enable
+            auto-renewal — the subscription still ends on that date unless a new plan is
+            assigned.
+          </>
+        ) : (
+          "This subscription has no access time remaining, so it cannot be resumed."
+        )}
+      </p>
+      <BillingError message={command.isError ? toApiFailure(command.error).error : ""} />
+      <Button
+        className="h-11 w-full"
+        type="submit"
+        disabled={!accessUntil || command.isPending}
+      >
+        {command.isPending
+          ? "Resuming…"
+          : accessUntil
+            ? `Resume access until ${displayBillingDate(accessUntil)}`
+            : "Cannot resume"}
       </Button>
     </form>
   );
