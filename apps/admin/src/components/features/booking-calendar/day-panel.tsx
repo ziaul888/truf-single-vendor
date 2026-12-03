@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { selectedValues } from "@/lib/filter-values";
 import type { CalendarSlot, CalendarGround } from "@/types";
 import { Separator } from "@/components/ui/separator";
 import { CalendarDays, Clock, User, Banknote, Wrench, Hourglass } from "lucide-react";
@@ -60,6 +61,7 @@ export function DayPanel({ slots, selectedDate, grounds, groundFilter, totalSlot
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   const availCount = Math.max(0, totalSlotsFor(selectedDate) - daySlots.length);
+  const selectedGrounds = selectedValues(groundFilter);
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,7 +104,7 @@ export function DayPanel({ slots, selectedDate, grounds, groundFilter, totalSlot
                 onClick={() => onGroundFilter(g.id)}
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors",
-                  groundFilter === g.id ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted/60 text-muted-foreground"
+                  selectedGrounds.includes(g.id) ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted/60 text-muted-foreground"
                 )}
               >
                 <div className={cn("h-2.5 w-2.5 shrink-0 rounded-full", GROUND_COLOR_CLASSES[g.color])} />

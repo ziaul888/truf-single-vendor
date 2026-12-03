@@ -1,10 +1,12 @@
 "use client";
 
+import type { FilterValue } from "@/lib/filter-values";
+
 import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel } from "@/components/features/admin-filter-menu";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +23,6 @@ import { StatCard } from "@/components/features/dashboard/stat-card";
 import { downloadCsv, formatTaka, TAG_FILTER_OPTIONS, TAG_LABEL } from "@/components/features/customers/customer-display";
 
 const PAGE_SIZE = 10;
-type PayFilter = "all" | "has-due" | "paid";
 
 function exportCSV(rows: Customer[]) {
   downloadCsv(
@@ -61,8 +62,8 @@ function CustomersView() {
   // ?add=1 (the dashboard's "Add Customer" quick action) opens the add drawer straight away.
   const openOnLoad = useSearchParams().get("add") === "1";
   const [search,     setSearch]     = useState("");
-  const [tagF,       setTagF]       = useState<CustomerTag | "all">("all");
-  const [payF,       setPayF]       = useState<PayFilter>("all");
+  const [tagF,       setTagF]       = useState<FilterValue<CustomerTag> | "all">("all");
+  const [payF,       setPayF]       = useState("all");
   const [sort,       setSort]       = useState<CustomerSort>("lastBooking");
   const [page,       setPage]       = useState(1);
   const [drawerOpen, setDrawerOpen] = useState(openOnLoad);
@@ -71,7 +72,7 @@ function CustomersView() {
   const filters: CustomerFilters = {
     search: debouncedSearch || undefined,
     tag: tagF === "all" ? undefined : tagF,
-    hasDue: payF === "all" ? undefined : payF === "has-due",
+    hasDue: payF === "has-due" ? true : payF === "paid" ? false : undefined,
     sort,
     page,
     limit: PAGE_SIZE,
@@ -102,16 +103,29 @@ function CustomersView() {
             onChange={(e) => update(setSearch)(e.target.value)} className="pl-9 h-9" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <FilterMenu activeCount={(tagF !== "all" ? 1 : 0) + (payF !== "all" ? 1 : 0)}>
+          <AdminFilterMenu
+            values={{ tag: tagF, payment: payF, sort }}
+            fields={[
+              { key: "tag", label: "Customer tags", options: TAG_FILTER_OPTIONS },
+              { key: "payment", label: "Payments", options: [{ value: "has-due", label: "Has due" }, { value: "paid", label: "Fully paid" }] },
+              { key: "sort", label: "Sort by", options: SORT_COLUMNS.map(({ field, label }) => ({ value: field, label })), single: true, defaultValue: "lastBooking" },
+            ]}
+            onApply={(values) => {
+              setTagF(values.tag as typeof tagF);
+              setPayF(values.payment);
+              setSort(values.sort as CustomerSort);
+              setPage(1);
+            }}
+          >
             <Select value={tagF} onValueChange={(v) => update(setTagF)(v as CustomerTag | "all")}>
-              <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-44"><SelectValue>{filterSelectionLabel(tagF)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All customers</SelectItem>
                 {TAG_FILTER_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Select value={payF} onValueChange={(v) => update(setPayF)(v as PayFilter)}>
-              <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
+            <Select value={payF} onValueChange={update(setPayF)}>
+              <SelectTrigger className="h-9 w-36"><SelectValue>{filterSelectionLabel(payF)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All payments</SelectItem>
                 <SelectItem value="has-due">Has due</SelectItem>
@@ -128,7 +142,7 @@ function CustomersView() {
               <Button variant="ghost" size="sm" className="h-9 text-muted-foreground"
                 onClick={() => { setSearch(""); setTagF("all"); setPayF("all"); setPage(1); }}>Clear</Button>
             )}
-          </FilterMenu>
+          </AdminFilterMenu>
         </div>
       </div>
 

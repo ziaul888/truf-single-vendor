@@ -1,10 +1,12 @@
 "use client";
 
+import type { FilterValue } from "@/lib/filter-values";
+
 import { FilterResults } from "@/components/features/filter-results";
 import { DashboardBackLink, DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import { History } from "lucide-react";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, filterOptions, namedOptions } from "@/components/features/admin-filter-menu";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,7 +39,7 @@ const ACTION_CLS: Record<SlotEventAction, string> = {
 // Every block, unblock and closure change across the venue, newest first.
 export default function SlotActivityPage() {
   const [groundId, setGroundId] = useState("all");
-  const [action,   setAction]   = useState<SlotEventAction | "all">("all");
+  const [action,   setAction]   = useState<FilterValue<SlotEventAction> | "all">("all");
   const [userId,   setUserId]   = useState("all");
   const [from,     setFrom]     = useState("");
   const [to,       setTo]       = useState("");
@@ -70,10 +72,30 @@ export default function SlotActivityPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <FilterMenu activeCount={(groundId !== "all" ? 1 : 0) + (action !== "all" ? 1 : 0) + (userId !== "all" ? 1 : 0) + (from || to ? 1 : 0)}>
+        <AdminFilterMenu
+          values={{ groundId, action, userId, from, to }}
+          fields={[
+            ...(hasGroundChoice(grounds) ? [{ key: "groundId" as const, label: "Grounds", options: namedOptions(grounds) }] : []),
+            { key: "action", label: "Actions", options: filterOptions(ACTIONS, SLOT_EVENT_LABEL) },
+            ...(staff.data?.data.length ? [{ key: "userId" as const, label: "Staff", options: namedOptions(staff.data.data) }] : []),
+            { key: "from", label: "Slot date from", date: true, maxFrom: "to" },
+            { key: "to", label: "Slot date to", date: true, minFrom: "from" },
+          ]}
+          validate={({ from, to }) =>
+            Boolean(from) !== Boolean(to) ? "Pick both dates." : from > to && to ? "The end date must come after the start date." : undefined
+          }
+          onApply={(values) => {
+            setGroundId(values.groundId);
+            setAction(values.action as typeof action);
+            setUserId(values.userId);
+            setFrom(values.from);
+            setTo(values.to);
+            setPage(1);
+          }}
+        >
           {hasGroundChoice(grounds) && (
             <Select value={groundId} onValueChange={reset(setGroundId)}>
-              <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-44"><SelectValue>{filterSelectionLabel(groundId)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All grounds</SelectItem>
                 {grounds?.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
@@ -81,7 +103,7 @@ export default function SlotActivityPage() {
             </Select>
           )}
           <Select value={action} onValueChange={reset((v: string) => setAction(v as SlotEventAction | "all"))}>
-            <SelectTrigger className="h-9 w-48"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-9 w-48"><SelectValue>{filterSelectionLabel(action)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All actions</SelectItem>
               {ACTIONS.map((a) => <SelectItem key={a} value={a}>{SLOT_EVENT_LABEL[a]}</SelectItem>)}
@@ -89,7 +111,7 @@ export default function SlotActivityPage() {
           </Select>
           {staff.data && (
             <Select value={userId} onValueChange={reset(setUserId)}>
-              <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-40"><SelectValue>{filterSelectionLabel(userId)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Anyone</SelectItem>
                 {staff.data.data.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
@@ -108,7 +130,7 @@ export default function SlotActivityPage() {
               Clear
             </Button>
           )}
-        </FilterMenu>
+        </AdminFilterMenu>
       </div>
       {(from && !to) || (!from && to) ? <p className="-mt-3 text-xs text-muted-foreground">Pick both dates to filter by slot date.</p> : null}
 

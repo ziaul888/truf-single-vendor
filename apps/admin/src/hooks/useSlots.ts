@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FilterValue } from "@/lib/filter-values";
 import { useDashboardApi } from "./useDashboardApi";
 import type {
   BlockReason, BulkBlockInput, BulkBlockResult, BulkSlotsResult, Closure, CreateClosureInput,
@@ -15,8 +16,9 @@ export interface SlotFilters {
   from?: string;
   to?: string;
   status?: SlotStatus;
+  states?: FilterValue<SlotStatus | "past">;
   schedule?: "upcoming" | "started";
-  reason?: BlockReason;
+  reason?: FilterValue<BlockReason>;
   page?: number;
   limit?: number;
 }
@@ -172,7 +174,7 @@ export interface SlotEventFilters {
   /** Send both or neither. */
   from?: string;
   to?: string;
-  action?: SlotEventAction;
+  action?: FilterValue<SlotEventAction>;
   userId?: string;
   page?: number;
   limit?: number;

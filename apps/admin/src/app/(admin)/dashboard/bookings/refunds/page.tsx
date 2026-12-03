@@ -1,5 +1,7 @@
 "use client";
 
+import type { FilterValue } from "@/lib/filter-values";
+
 import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { Suspense, useState } from "react";
@@ -15,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, filterOptions, namedOptions } from "@/components/features/admin-filter-menu";
 import { BookingsPagination } from "@/components/features/bookings/bookings-pagination";
 import { RefundBookingCard } from "@/components/features/bookings/refund-booking-card";
 import { PAYMENT_METHOD_LABEL } from "@/components/features/bookings/booking-status-helpers";
@@ -56,7 +58,7 @@ function RefundBookingsView() {
   const status = REFUND_STATUSES.find((value) => value === params.get("status")) ?? "all";
   const [search, setSearch] = useState("");
   const [groundId, setGroundId] = useState("all");
-  const [method, setMethod] = useState<PaymentMethod | "all">("all");
+  const [method, setMethod] = useState<FilterValue<PaymentMethod> | "all">("all");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const { data: grounds } = useGrounds();
@@ -118,7 +120,18 @@ function RefundBookingsView() {
             }}
           />
         </div>
-        <FilterMenu activeCount={Number(groundId !== "all") + Number(method !== "all")}>
+        <AdminFilterMenu
+          values={{ groundId, method }}
+          fields={[
+            { key: "method", label: "Payment methods", options: filterOptions(PAYMENT_METHODS, PAYMENT_METHOD_LABEL) },
+            ...(hasGroundChoice(grounds) ? [{ key: "groundId" as const, label: "Grounds", options: namedOptions(grounds) }] : []),
+          ]}
+          onApply={(values) => {
+            setGroundId(values.groundId);
+            setMethod(values.method as typeof method);
+            setPage(1);
+          }}
+        >
           <Select
             value={method}
             onValueChange={(value) => {
@@ -127,7 +140,7 @@ function RefundBookingsView() {
             }}
           >
             <SelectTrigger aria-label="Refund payment method" className="min-h-11 w-full md:w-44">
-              <SelectValue />
+              <SelectValue>{filterSelectionLabel(method)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All payment methods</SelectItem>
@@ -147,7 +160,7 @@ function RefundBookingsView() {
               }}
             >
               <SelectTrigger aria-label="Refund ground" className="min-h-11 w-full md:w-44">
-                <SelectValue placeholder="All grounds" />
+                <SelectValue placeholder="All grounds">{filterSelectionLabel(groundId)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All grounds</SelectItem>
@@ -159,7 +172,7 @@ function RefundBookingsView() {
               </SelectContent>
             </Select>
           )}
-        </FilterMenu>
+        </AdminFilterMenu>
         {filtered && (
           <Button variant="ghost" className="min-h-11" onClick={clearFilters}>
             Clear filters

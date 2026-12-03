@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FilterValue } from "@/lib/filter-values";
 import { useDashboardApi } from "./useDashboardApi";
 import { staffSlotRequest } from "@/lib/booking-requests";
 import type {
@@ -17,8 +18,8 @@ export const DUE_FILTERS = ["any", "overdue", "today"] as const;
 export type DueFilter = (typeof DUE_FILTERS)[number];
 
 export interface BookingFilters {
-  status?: BookingStatus;
-  paymentStatus?: PaymentStatus;
+  status?: FilterValue<BookingStatus>;
+  paymentStatus?: FilterValue<PaymentStatus>;
   groundId?: string;
   customerId?: string;
   /** Slot date range; send both or neither. */
@@ -27,7 +28,7 @@ export interface BookingFilters {
   /** Booking number, name or phone. */
   search?: string;
   /** Money still owed: overdue, due today, or any. */
-  due?: DueFilter;
+  due?: FilterValue<DueFilter>;
   /** Cancelled bookings whose bKash / Nagad refund staff have not yet sent back. */
   refundDue?: boolean;
   sort?: "created" | "slot";

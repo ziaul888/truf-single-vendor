@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { FilterValue } from "@/lib/filter-values";
 import { useDashboardApi } from "./useDashboardApi";
 import type { PaymentMethod } from "@/types/booking";
 import type { RefundBookingPage, RefundStatus } from "@/types/refund-booking";
@@ -7,7 +8,7 @@ interface RefundBookingFilters {
   status: RefundStatus;
   search?: string;
   groundId?: string;
-  method?: PaymentMethod;
+  method?: FilterValue<PaymentMethod>;
   page: number;
   limit: number;
 }

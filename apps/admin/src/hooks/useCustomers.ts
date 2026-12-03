@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FilterValue } from "@/lib/filter-values";
 import { useDashboardApi } from "./useDashboardApi";
 import type { Customer, CustomerDetail, CustomerPage, CustomerSort, CustomerTag } from "@/types/booking";
 
@@ -6,7 +7,7 @@ export type { Customer, CustomerDetail };
 
 export interface CustomerFilters {
   search?: string;
-  tag?: CustomerTag;
+  tag?: FilterValue<CustomerTag>;
   hasDue?: boolean;
   /** Always high → low. */
   sort?: CustomerSort;

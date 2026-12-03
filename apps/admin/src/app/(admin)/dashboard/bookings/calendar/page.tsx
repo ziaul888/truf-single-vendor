@@ -4,7 +4,7 @@ import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState, useMemo, useRef } from "react";
 import Link from "next/link";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, namedOptions } from "@/components/features/admin-filter-menu";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MonthGrid }  from "@/components/features/booking-calendar/month-grid";
@@ -191,10 +191,14 @@ export default function CalendarPage() {
         </div>
 
         {hasGroundChoice(groundList) && (
-          <FilterMenu activeCount={groundFilter !== "all" ? 1 : 0}>
+          <AdminFilterMenu
+            values={{ ground: groundFilter }}
+            fields={[{ key: "ground", label: "Grounds", options: namedOptions(groundList) }]}
+            onApply={({ ground }) => setGroundFilter(ground)}
+          >
             <Select value={groundFilter} onValueChange={setGroundFilter}>
               <SelectTrigger aria-label="Ground" className="h-11 w-44 lg:h-9">
-                <SelectValue placeholder="All grounds" />
+                <SelectValue placeholder="All grounds">{filterSelectionLabel(groundFilter)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All grounds</SelectItem>
@@ -203,7 +207,7 @@ export default function CalendarPage() {
                 ))}
               </SelectContent>
             </Select>
-          </FilterMenu>
+          </AdminFilterMenu>
         )}
       </div>
 

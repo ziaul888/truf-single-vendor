@@ -1,9 +1,11 @@
 "use client";
 
+import type { FilterValue } from "@/lib/filter-values";
+
 import { FilterResults } from "@/components/features/filter-results";
 import { DashboardBackLink, DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, filterOptions, namedOptions } from "@/components/features/admin-filter-menu";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,13 +29,14 @@ const PAGE_SIZE = 8;
 
 export default function BlockedSlotsPage() {
   const [groundId, setGroundId] = useState("all");
-  const [reason,   setReason]   = useState<BlockReason | "all">("all");
+  const [reason,   setReason]   = useState<FilterValue<BlockReason> | "all">("all");
   const [date,     setDate]     = useState("");
   const [page,     setPage]     = useState(1);
 
   const today = venueToday();
   const { data: grounds } = useGrounds();
   const filters = { groundId, date: date || undefined, status: "blocked" as const };
+  const multipleGrounds = groundId.includes(",");
   const { data, isLoading, isError, isFetching, refetch } = useSlots({ ...filters, reason: reason === "all" ? undefined : reason, page, limit: PAGE_SIZE });
   // Reason counts for the stat cards (same ground and date, any reason).
   const maintenance = useSlots({ ...filters, reason: "maintenance", limit: 1 }).data?.total;
@@ -63,6 +66,7 @@ export default function BlockedSlotsPage() {
   }
 
   function unblockToday() {
+    if (multipleGrounds) return;
     unblockDay.mutate(
       { groundId: groundId === "all" ? undefined : groundId, date: today },
       {
@@ -79,7 +83,12 @@ export default function BlockedSlotsPage() {
         description="Review blocked time slots across your grounds."
         back={<DashboardBackLink href="/dashboard/slots">Back to slots</DashboardBackLink>}
       >
-        <Button variant="outline" disabled={unblockDay.isPending} onClick={() => setConfirmUnblockAll(true)}>
+        <Button
+          variant="outline"
+          disabled={unblockDay.isPending || multipleGrounds}
+          title={multipleGrounds ? "Select one ground or all grounds to unblock today" : undefined}
+          onClick={() => setConfirmUnblockAll(true)}
+        >
           <Unlock /> {unblockDay.isPending ? "Unblocking…" : "Unblock all today"}
         </Button>
       </DashboardPageHeader>
@@ -98,7 +107,20 @@ export default function BlockedSlotsPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-2">
-        <FilterMenu activeCount={(date ? 1 : 0) + (groundId !== "all" ? 1 : 0) + (reason !== "all" ? 1 : 0)}>
+        <AdminFilterMenu
+          values={{ date, groundId, reason }}
+          fields={[
+            { key: "date", label: "Slot date", date: true },
+            ...(hasGroundChoice(grounds) ? [{ key: "groundId" as const, label: "Grounds", options: namedOptions(grounds) }] : []),
+            { key: "reason", label: "Block reason", options: filterOptions(BLOCK_REASONS, BLOCK_REASON_LABEL) },
+          ]}
+          onApply={(values) => {
+            setDate(values.date);
+            setGroundId(values.groundId);
+            setReason(values.reason as typeof reason);
+            setPage(1);
+          }}
+        >
           <Input
             type="date"
             aria-label="Filter by date"
@@ -108,7 +130,7 @@ export default function BlockedSlotsPage() {
           />
           {hasGroundChoice(grounds) && (
             <Select value={groundId} onValueChange={(v) => { setGroundId(v); setPage(1); }}>
-              <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-44"><SelectValue>{filterSelectionLabel(groundId)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All grounds</SelectItem>
                 {grounds?.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
@@ -116,7 +138,7 @@ export default function BlockedSlotsPage() {
             </Select>
           )}
           <Select value={reason} onValueChange={(v) => { setReason(v as BlockReason | "all"); setPage(1); }}>
-            <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-9 w-40"><SelectValue>{filterSelectionLabel(reason)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All reasons</SelectItem>
               {BLOCK_REASONS.map((r) => <SelectItem key={r} value={r}>{BLOCK_REASON_LABEL[r]}</SelectItem>)}
@@ -127,7 +149,7 @@ export default function BlockedSlotsPage() {
               Clear
             </Button>
           )}
-        </FilterMenu>
+        </AdminFilterMenu>
       </div>
 
       {/* Table */}

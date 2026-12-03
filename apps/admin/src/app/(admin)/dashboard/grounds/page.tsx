@@ -4,7 +4,7 @@ import { DashboardPageHeader } from "@/components/features/dashboard/page-header
 import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { FilterResults } from "@/components/features/filter-results";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, filterOptions } from "@/components/features/admin-filter-menu";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import {
   Search, LayoutGrid, List, AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { matchesFilter } from "@/lib/filter-values";
 import { cn } from "@/lib/utils";
 
 const SKELETON_WIDTHS = ["w-32", "w-20", "w-48", "w-40"] as const;
@@ -50,8 +51,8 @@ export default function GroundsPage() {
     const q = search.toLowerCase();
     return (grounds ?? []).filter((g) => {
       const matchSearch = !search || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q);
-      const matchType   = typeFilter === "all"    || g.sport === typeFilter;
-      const matchStatus = statusFilter === "all"  || (statusFilter === "active" ? g.isActive : !g.isActive);
+      const matchType   = matchesFilter(typeFilter, g.sport);
+      const matchStatus = matchesFilter(statusFilter, g.isActive ? "active" : "inactive");
       return matchSearch && matchType && matchStatus;
     });
   }, [grounds, appliedFilters]);
@@ -115,9 +116,16 @@ export default function GroundsPage() {
             />
           </div>
 
-          <FilterMenu activeCount={(typeFilter !== "all" ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)}>
+          <AdminFilterMenu
+            values={{ sport: typeFilter, status: statusFilter }}
+            fields={[
+              { key: "sport", label: "Sports", options: filterOptions(SPORTS) },
+              { key: "status", label: "Status", options: filterOptions(["active", "inactive"]) },
+            ]}
+            onApply={({ sport, status }) => { setTypeFilter(sport); setStatusFilter(status); }}
+          >
             <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-36"><SelectValue placeholder="Sport type" /></SelectTrigger>
+              <SelectTrigger className="w-36"><SelectValue placeholder="Sport type">{filterSelectionLabel(typeFilter)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Sports</SelectItem>
                 {SPORTS.map((t) => (
@@ -127,7 +135,7 @@ export default function GroundsPage() {
             </Select>
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-32"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger className="w-32"><SelectValue placeholder="Status">{filterSelectionLabel(statusFilter)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
@@ -148,7 +156,7 @@ export default function GroundsPage() {
                 </span>
               </Button>
             )}
-          </FilterMenu>
+          </AdminFilterMenu>
         </div>
 
         {/* View toggle */}

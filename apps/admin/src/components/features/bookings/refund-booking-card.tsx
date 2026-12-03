@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBookingSlots } from "@/lib/booking-slots";
 import { formatEventTime, formatSlotDate, slotPriceLabel } from "@/lib/slot-format";
+import { matchesFilter, type FilterValue } from "@/lib/filter-values";
 import type { PaymentMethod } from "@/types/booking";
 import type { RefundBooking } from "@/types/refund-booking";
 import { PAYMENT_METHOD_LABEL } from "./booking-status-helpers";
@@ -13,13 +14,13 @@ import { RefundTransferRow } from "./refund-card";
 export function RefundBookingCard({ booking, dueOnly, method }: {
   booking: RefundBooking;
   dueOnly: boolean;
-  method?: PaymentMethod;
+  method?: FilterValue<PaymentMethod>;
 }) {
   const refund = booking.refundSummary;
   const due = refund.status === "due";
   const href = `/dashboard/bookings/${booking.id}`;
   const transfers = booking.walletRefunds?.filter((item) =>
-    (!dueOnly || !item.sentAt) && (!method || item.method === method)
+    (!dueOnly || !item.sentAt) && (!method || matchesFilter(method, item.method))
   );
 
   return (

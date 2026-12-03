@@ -1,6 +1,8 @@
 "use client";
 
-import { FilterMenu } from "@/components/features/filter-menu";
+import type { FilterValue } from "@/lib/filter-values";
+
+import { AdminFilterMenu, filterSelectionLabel, filterOptions, namedOptions } from "@/components/features/admin-filter-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,10 +14,10 @@ import { BOOKING_STATUS_LABEL, PAYMENT_STATUS_LABEL } from "./booking-status-hel
 
 export interface BookingListFilters {
   search: string;
-  status: BookingStatus | "all";
-  paymentStatus: PaymentStatus | "all";
+  status: FilterValue<BookingStatus> | "all";
+  paymentStatus: FilterValue<PaymentStatus> | "all";
   groundId: string;
-  due: DueFilter | "all";
+  due: FilterValue<DueFilter> | "all";
   /** Cancelled bookings with a bKash / Nagad refund still to pay back by hand. */
   refundDue: boolean;
 }
@@ -42,16 +44,33 @@ export function BookingsFilters({ value, onChange }: BookingsFiltersProps) {
           value={value.search} onChange={(e) => set({ search: e.target.value })} />
       </div>
       <div className="md:grid md:grid-cols-4 md:gap-2 lg:flex lg:flex-wrap lg:gap-1">
-        <FilterMenu activeCount={(value.status !== "all" ? 1 : 0) + (value.paymentStatus !== "all" ? 1 : 0) + (value.groundId !== "all" ? 1 : 0) + (value.due !== "all" ? 1 : 0) + (value.refundDue ? 1 : 0)}>
+        <AdminFilterMenu
+          values={{ status: value.status, paymentStatus: value.paymentStatus, groundId: value.groundId, due: value.due, refund: value.refundDue ? "yes" : "all" }}
+          fields={[
+            { key: "status", label: "Booking status", options: filterOptions(BOOKING_STATUSES, BOOKING_STATUS_LABEL) },
+            { key: "paymentStatus", label: "Payment status", options: filterOptions(PAYMENT_STATUSES, PAYMENT_STATUS_LABEL) },
+            ...(hasGroundChoice(grounds) ? [{ key: "groundId" as const, label: "Grounds", options: namedOptions(grounds) }] : []),
+            { key: "due", label: "Balance", options: filterOptions(DUE_FILTERS, DUE_LABEL) },
+            { key: "refund", label: "Refund", options: [{ value: "yes", label: "Refund due" }] },
+          ]}
+          onApply={({ status, paymentStatus, groundId, due, refund }) => onChange({
+            ...value,
+            status: status as BookingListFilters["status"],
+            paymentStatus: paymentStatus as BookingListFilters["paymentStatus"],
+            groundId,
+            due: due as BookingListFilters["due"],
+            refundDue: refund === "yes",
+          })}
+        >
           <Select value={value.status} onValueChange={(v) => set({ status: v as BookingListFilters["status"] })}>
-            <SelectTrigger className="w-full lg:w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger className="w-full lg:w-36"><SelectValue placeholder="Status">{filterSelectionLabel(value.status)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
               {BOOKING_STATUSES.map((s) => <SelectItem key={s} value={s}>{BOOKING_STATUS_LABEL[s]}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={value.paymentStatus} onValueChange={(v) => set({ paymentStatus: v as BookingListFilters["paymentStatus"] })}>
-            <SelectTrigger className="w-full lg:w-36"><SelectValue placeholder="Payment" /></SelectTrigger>
+            <SelectTrigger className="w-full lg:w-36"><SelectValue placeholder="Payment">{filterSelectionLabel(value.paymentStatus)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Payments</SelectItem>
               {PAYMENT_STATUSES.map((s) => <SelectItem key={s} value={s}>{PAYMENT_STATUS_LABEL[s]}</SelectItem>)}
@@ -59,7 +78,7 @@ export function BookingsFilters({ value, onChange }: BookingsFiltersProps) {
           </Select>
           {hasGroundChoice(grounds) && (
             <Select value={value.groundId} onValueChange={(v) => set({ groundId: v })}>
-              <SelectTrigger className="w-full lg:w-40"><SelectValue placeholder="Ground" /></SelectTrigger>
+              <SelectTrigger className="w-full lg:w-40"><SelectValue placeholder="Ground">{filterSelectionLabel(value.groundId)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Grounds</SelectItem>
                 {grounds?.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
@@ -67,7 +86,7 @@ export function BookingsFilters({ value, onChange }: BookingsFiltersProps) {
             </Select>
           )}
           <Select value={value.due} onValueChange={(v) => set({ due: v as BookingListFilters["due"] })}>
-            <SelectTrigger className="w-full lg:w-36"><SelectValue placeholder="Due" /></SelectTrigger>
+            <SelectTrigger className="w-full lg:w-36"><SelectValue placeholder="Due">{filterSelectionLabel(value.due)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Any balance</SelectItem>
               {DUE_FILTERS.map((d) => <SelectItem key={d} value={d}>{DUE_LABEL[d]}</SelectItem>)}
@@ -83,7 +102,7 @@ export function BookingsFilters({ value, onChange }: BookingsFiltersProps) {
               <FilterX className="h-4 w-4" />Clear
             </Button>
           )}
-        </FilterMenu>
+        </AdminFilterMenu>
       </div>
     </div>
   );

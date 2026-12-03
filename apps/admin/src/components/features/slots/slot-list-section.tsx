@@ -1,12 +1,14 @@
 "use client";
 
+import type { FilterValue } from "@/lib/filter-values";
+
 import { FilterResults } from "@/components/features/filter-results";
 import { useState } from "react";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
 import { useSlots, type Slot } from "@/hooks/useSlots";
 import { hasGroundChoice, useGrounds } from "@/hooks/useGrounds";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, filterOptions, namedOptions } from "@/components/features/admin-filter-menu";
 import { Card } from "@/components/ui/card";
 import { PaginationControls } from "@/components/features/pagination-controls";
 import { Input } from "@/components/ui/input";
@@ -29,7 +31,7 @@ import { StatCard } from "@/components/features/dashboard/stat-card";
 
 const PAGE_SIZE = 10;
 const STATUSES = [...SLOT_STATUSES, "past"] as const;
-type StatusFilter = SlotStatus | "past" | "all";
+type StatusFilter = FilterValue<SlotStatus | "past"> | "all";
 
 export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
   const audience = useDashboardAudience();
@@ -49,12 +51,14 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
 
   const { data: grounds } = useGrounds();
   const enabled = audience === "staff" || !isUserPending;
+  const singleStatus = STATUSES.find((option) => option === status);
   const { data, isPending, isFetching, isPlaceholderData, isError, refetch } = useSlots(
     {
       groundId,
       date,
-      status: status === "past" ? "available" : status === "all" ? undefined : status,
-      schedule: status === "past" ? "started" : status === "available" ? "upcoming" : undefined,
+      status: singleStatus === "past" ? "available" : singleStatus,
+      schedule: singleStatus === "past" ? "started" : singleStatus === "available" ? "upcoming" : undefined,
+      states: !singleStatus && status !== "all" ? status : undefined,
       page,
       limit: PAGE_SIZE,
     },
@@ -65,7 +69,7 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
   const slotRows   = data?.data ?? [];
   const total      = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const groundName = groundId === "all" ? "All grounds" : grounds?.find((g) => g.id === groundId)?.name ?? "";
+  const groundName = groundId === "all" ? "All grounds" : grounds?.filter((g) => groundId.split(",").includes(g.id)).map((ground) => ground.name).join(", ") ?? "";
 
   // Only free and blocked slots can be acted on in bulk.
   const selectable = readOnly || loading ? [] : slotRows.filter(isSelectable);
@@ -115,10 +119,22 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
           className="min-w-0 flex-1 md:order-2"
         />
 
-        <FilterMenu activeCount={(groundId !== "all" ? 1 : 0) + (status !== "all" ? 1 : 0)}>
+        <AdminFilterMenu
+          values={{ groundId, status }}
+          fields={[
+            ...(hasGroundChoice(grounds) ? [{ key: "groundId" as const, label: "Grounds", options: namedOptions(grounds) }] : []),
+            { key: "status", label: "Slot status", options: filterOptions(STATUSES) },
+          ]}
+          onApply={(values) => {
+            setGroundId(values.groundId);
+            setStatus(values.status as StatusFilter);
+            setPage(1);
+            clearSelection();
+          }}
+        >
           {hasGroundChoice(grounds) && (
             <Select value={groundId} onValueChange={(v) => { setGroundId(v); setPage(1); clearSelection(); }}>
-              <SelectTrigger aria-label="Filter by ground" className="md:order-1"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by ground" className="md:order-1"><SelectValue>{filterSelectionLabel(groundId)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All grounds</SelectItem>
                 {grounds?.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
@@ -127,13 +143,13 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
           )}
 
           <Select value={status} onValueChange={(v) => { setStatus(v as StatusFilter); setPage(1); clearSelection(); }}>
-            <SelectTrigger aria-label="Filter by status" className="md:order-3"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Filter by status" className="md:order-3"><SelectValue>{filterSelectionLabel(status)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
               {STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
             </SelectContent>
           </Select>
-        </FilterMenu>
+        </AdminFilterMenu>
       </div>
 
       {selectedSlots.length > 0 && <SlotBulkBar selected={selectedSlots} onDone={clearSelection} onDiscount={editDiscount} />}

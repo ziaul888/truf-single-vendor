@@ -4,7 +4,7 @@ import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import Link from "next/link";
-import { FilterMenu } from "@/components/features/filter-menu";
+import { AdminFilterMenu, filterSelectionLabel, namedOptions } from "@/components/features/admin-filter-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,9 +80,13 @@ export default function ConfirmedPage() {
         </div>
         {/* The ground is the only filter here: with one ground there is nothing to put in the menu. */}
         {hasGroundChoice(grounds) && (
-          <FilterMenu activeCount={groundId !== "all" ? 1 : 0}>
+          <AdminFilterMenu
+            values={{ ground: groundId }}
+            fields={[{ key: "ground", label: "Grounds", options: namedOptions(grounds) }]}
+            onApply={({ ground }) => { setGroundId(ground); setPage(1); }}
+          >
             <Select value={groundId} onValueChange={(v) => { setGroundId(v); setPage(1); }}>
-              <SelectTrigger className="w-44"><SelectValue placeholder="All Grounds" /></SelectTrigger>
+              <SelectTrigger className="w-44"><SelectValue placeholder="All Grounds">{filterSelectionLabel(groundId)}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Grounds</SelectItem>
                 {grounds?.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
@@ -93,7 +97,7 @@ export default function ConfirmedPage() {
                 Clear filters
               </Button>
             )}
-          </FilterMenu>
+          </AdminFilterMenu>
         )}
       </div>
 
