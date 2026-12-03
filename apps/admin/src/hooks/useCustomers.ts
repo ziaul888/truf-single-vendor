@@ -20,9 +20,9 @@ export function useCustomers(filters: CustomerFilters = {}, { enabled = true } =
   const { client, scope } = useDashboardApi();
   return useQuery<CustomerPage>({
     queryKey: [...scope, ...CUSTOMERS_KEY, "list", filters],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined && v !== ""));
-      return (await client.get("/admin/customers", { params })).data.data;
+      return (await client.get("/admin/customers", { params, signal })).data.data;
     },
     placeholderData: keepPreviousData,
     enabled,

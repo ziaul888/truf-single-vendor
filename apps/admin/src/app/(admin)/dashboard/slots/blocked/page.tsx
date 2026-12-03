@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardBackLink, DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import { FilterMenu } from "@/components/features/filter-menu";
@@ -130,88 +131,90 @@ export default function BlockedSlotsPage() {
       </div>
 
       {/* Table */}
-      <Card className="overflow-hidden">
-        {isLoading ? (
-          <div className="space-y-px p-4">{[...Array(6)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
-        ) : isError ? (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p role="alert" className="text-sm text-destructive">Couldn&apos;t load blocked slots.</p>
-            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
-          </div>
-        ) : (
-          <>
-            <div className="md:hidden">
-              <BlockedSlotCardList slots={pageRows} today={today} showGround={hasGroundChoice(grounds)}
-                busy={unblockMutation.isPending} onUnblock={unblock} />
+      <FilterResults updating={isFetching}>
+        <Card className="overflow-hidden">
+          {isLoading ? (
+            <div className="space-y-px p-4">{[...Array(6)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
+          ) : isError ? (
+            <div className="flex flex-col items-center gap-3 py-16 text-center">
+              <p role="alert" className="text-sm text-destructive">Couldn&apos;t load blocked slots.</p>
+              <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
             </div>
-            <Table className="hidden md:table">
-              <TableHeader>
-                <TableRow className="bg-muted/30">
-                  <TableHead>Slot time</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Ground</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Block reason</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="py-16 text-center">
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <Ban className="h-8 w-8 opacity-30" />
-                        <p className="text-sm">No blocked slots found.</p>
-                      </div>
-                    </TableCell>
+          ) : (
+            <>
+              <div className="md:hidden">
+                <BlockedSlotCardList slots={pageRows} today={today} showGround={hasGroundChoice(grounds)}
+                  busy={unblockMutation.isPending} onUnblock={unblock} />
+              </div>
+              <Table className="hidden md:table">
+                <TableHeader>
+                  <TableRow className="bg-muted/30">
+                    <TableHead>Slot time</TableHead>
+                    <TableHead>Duration</TableHead>
+                    <TableHead>Ground</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Block reason</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ) : (
-                  pageRows.map((slot) => (
-                    <TableRow key={slot.id} className="opacity-80">
-                      <TableCell className="font-medium whitespace-nowrap">
-                        {slotTimeLabel(slot)}
-                      </TableCell>
-                      <TableCell className="text-sm">{durationLabel(slot.durationMinutes)}</TableCell>
-                      <TableCell className="text-sm">{slot.groundName}</TableCell>
-                      <TableCell className="text-sm">{formatSlotDate(slot.date)}</TableCell>
-                      <TableCell>
-                        <span
-                          className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300"
-                          title={[slot.block?.note, slot.block?.blockedBy && `Blocked by ${slot.block.blockedBy.name}`].filter(Boolean).join(" · ") || undefined}
-                        >
-                          {slot.block ? BLOCK_REASON_LABEL[slot.block.reason] : "—"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-sm font-medium whitespace-nowrap">{slotPriceLabel(slot.price)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost" size="sm"
-                          className="h-7 px-2 text-xs gap-1 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20"
-                          disabled={unblockMutation.isPending || slot.date < today}
-                          title={slot.date < today ? "Past slots can't be unblocked" : undefined}
-                          onClick={() => unblock(slot.id)}
-                        >
-                          <Unlock className="h-3 w-3" /> Unblock
-                        </Button>
+                </TableHeader>
+                <TableBody>
+                  {pageRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="py-16 text-center">
+                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                          <Ban className="h-8 w-8 opacity-30" />
+                          <p className="text-sm">No blocked slots found.</p>
+                        </div>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    pageRows.map((slot) => (
+                      <TableRow key={slot.id} className="opacity-80">
+                        <TableCell className="font-medium whitespace-nowrap">
+                          {slotTimeLabel(slot)}
+                        </TableCell>
+                        <TableCell className="text-sm">{durationLabel(slot.durationMinutes)}</TableCell>
+                        <TableCell className="text-sm">{slot.groundName}</TableCell>
+                        <TableCell className="text-sm">{formatSlotDate(slot.date)}</TableCell>
+                        <TableCell>
+                          <span
+                            className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300"
+                            title={[slot.block?.note, slot.block?.blockedBy && `Blocked by ${slot.block.blockedBy.name}`].filter(Boolean).join(" · ") || undefined}
+                          >
+                            {slot.block ? BLOCK_REASON_LABEL[slot.block.reason] : "—"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-sm font-medium whitespace-nowrap">{slotPriceLabel(slot.price)}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost" size="sm"
+                            className="h-7 px-2 text-xs gap-1 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20"
+                            disabled={unblockMutation.isPending || slot.date < today}
+                            title={slot.date < today ? "Past slots can't be unblocked" : undefined}
+                            onClick={() => unblock(slot.id)}
+                          >
+                            <Unlock className="h-3 w-3" /> Unblock
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
 
-            {pageRows.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-                <p className="text-sm text-muted-foreground">
-                  Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredTotal)} of {filteredTotal} blocked slots
-                </p>
-                <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
-              </div>
-            )}
-          </>
-        )}
-      </Card>
+              {pageRows.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredTotal)} of {filteredTotal} blocked slots
+                  </p>
+                  <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+      </FilterResults>
 
       {/* Info note */}
       <div className="flex items-start gap-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 px-4 py-3 text-sm text-blue-700 dark:text-blue-400">

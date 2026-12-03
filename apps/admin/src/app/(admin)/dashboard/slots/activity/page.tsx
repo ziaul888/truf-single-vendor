@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardBackLink, DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import { History } from "lucide-react";
@@ -111,65 +112,67 @@ export default function SlotActivityPage() {
       </div>
       {(from && !to) || (!from && to) ? <p className="-mt-3 text-xs text-muted-foreground">Pick both dates to filter by slot date.</p> : null}
 
-      <Card className="overflow-hidden">
-        {events.isLoading ? (
-          <div className="space-y-px p-4">{[...Array(6)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
-        ) : events.isError ? (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p role="alert" className="text-sm text-destructive">{toApiFailure(events.error).error}</p>
-            <Button variant="outline" size="sm" disabled={events.isFetching} onClick={() => void events.refetch()}>Try again</Button>
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
-            <History className="h-8 w-8 opacity-30" />
-            <p className="text-sm">No activity{filtered ? " for these filters" : " yet"}.</p>
-          </div>
-        ) : (
-          <>
-            <div className="md:hidden">
-              <SlotEventCardList events={rows} />
+      <FilterResults updating={events.isFetching}>
+        <Card className="overflow-hidden">
+          {events.isLoading ? (
+            <div className="space-y-px p-4">{[...Array(6)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
+          ) : events.isError ? (
+            <div className="flex flex-col items-center gap-3 py-16 text-center">
+              <p role="alert" className="text-sm text-destructive">{toApiFailure(events.error).error}</p>
+              <Button variant="outline" size="sm" disabled={events.isFetching} onClick={() => void events.refetch()}>Try again</Button>
             </div>
-            <Table className="hidden min-w-[720px] md:table">
-            <TableHeader>
-              <TableRow className="bg-muted/30">
-                <TableHead>When</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Slot</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead>By</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((e) => (
-                <TableRow key={e.id}>
-                  <TableCell className="whitespace-nowrap text-sm">{formatEventTime(e.createdAt)}</TableCell>
-                  <TableCell>
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ACTION_CLS[e.action])}>{SLOT_EVENT_LABEL[e.action]}</span>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    <span className="font-medium">{e.groundName}</span>
-                    <span className="block text-xs text-muted-foreground">{formatSlotDate(e.date)} · {hourLabel(e.startHour, e.startMinute ?? (Number(e.startTime?.slice(3, 5)) || 0))}</span>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {e.reason ? BLOCK_REASON_LABEL[e.reason] : <span className="text-muted-foreground">—</span>}
-                    {e.note && <span className="block max-w-[240px] truncate text-xs text-muted-foreground" title={e.note}>{e.note}</span>}
-                  </TableCell>
-                  <TableCell className="text-sm">{e.user?.name ?? <span className="text-muted-foreground">System / removed account</span>}</TableCell>
+          ) : rows.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
+              <History className="h-8 w-8 opacity-30" />
+              <p className="text-sm">No activity{filtered ? " for these filters" : " yet"}.</p>
+            </div>
+          ) : (
+            <>
+              <div className="md:hidden">
+                <SlotEventCardList events={rows} />
+              </div>
+              <Table className="hidden min-w-[720px] md:table">
+              <TableHeader>
+                <TableRow className="bg-muted/30">
+                  <TableHead>When</TableHead>
+                  <TableHead>Action</TableHead>
+                  <TableHead>Slot</TableHead>
+                  <TableHead>Reason</TableHead>
+                  <TableHead>By</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-            </Table>
-          </>
-        )}
-        {totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-            <p className="text-sm text-muted-foreground">
-              Showing {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} events
-            </p>
-            <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
-          </div>
-        )}
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {rows.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell className="whitespace-nowrap text-sm">{formatEventTime(e.createdAt)}</TableCell>
+                    <TableCell>
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ACTION_CLS[e.action])}>{SLOT_EVENT_LABEL[e.action]}</span>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      <span className="font-medium">{e.groundName}</span>
+                      <span className="block text-xs text-muted-foreground">{formatSlotDate(e.date)} · {hourLabel(e.startHour, e.startMinute ?? (Number(e.startTime?.slice(3, 5)) || 0))}</span>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {e.reason ? BLOCK_REASON_LABEL[e.reason] : <span className="text-muted-foreground">—</span>}
+                      {e.note && <span className="block max-w-[240px] truncate text-xs text-muted-foreground" title={e.note}>{e.note}</span>}
+                    </TableCell>
+                    <TableCell className="text-sm">{e.user?.name ?? <span className="text-muted-foreground">System / removed account</span>}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              </Table>
+            </>
+          )}
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+              <p className="text-sm text-muted-foreground">
+                Showing {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} events
+              </p>
+              <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
+            </div>
+          )}
+        </Card>
+      </FilterResults>
     </div>
   );
 }

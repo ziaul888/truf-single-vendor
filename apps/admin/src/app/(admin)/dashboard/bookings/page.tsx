@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -97,62 +98,64 @@ function BookingsView() {
           <CardTitle>All Bookings</CardTitle>
           <BookingsFilters value={filters} onChange={changeFilters} />
         </CardHeader>
-        <CardContent className="space-y-4 px-4 sm:px-6">
-          {isLoading ? (
-            <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded bg-muted" />)}</div>
-          ) : isError ? (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
-            >
-              <p>Failed to load bookings.</p>
-              <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
-            </div>
-          ) : (
-            <>
-              <div className="md:hidden">
-                <BookingListCards bookings={data?.data ?? []} />
+        <FilterResults updating={isFetching || filters.search.trim() !== search}>
+          <CardContent className="space-y-4 px-4 sm:px-6">
+            {isLoading ? (
+              <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-12 animate-pulse rounded bg-muted" />)}</div>
+            ) : isError ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+              >
+                <p>Failed to load bookings.</p>
+                <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
               </div>
-              <div className="scrollbar-thin hidden overflow-x-auto md:block">
-                <Table className="min-w-[960px]">
-                  <TableHeader>
-                    {table.getHeaderGroups().map((hg) => (
-                      <TableRow key={hg.id}>
-                        {hg.headers.map((header) => (
-                          <TableHead key={header.id} className="whitespace-nowrap">{flexRender(header.column.columnDef.header, header.getContext())}</TableHead>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableHeader>
-                  <TableBody>
-                    {table.getRowModel().rows.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={columns.length} className="py-12 text-center">
-                          <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                            <CalendarDays className="h-8 w-8 opacity-30" />
-                            <p className="text-sm">No bookings found.</p>
-                            <Button variant="outline" size="sm" asChild className="mt-1">
-                              <Link href="/dashboard/bookings/new"><Plus /> Add booking</Link>
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.id}>
-                          {row.getVisibleCells().map((cell) => (
-                            <TableCell key={cell.id} className="whitespace-nowrap">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+            ) : (
+              <>
+                <div className="md:hidden">
+                  <BookingListCards bookings={data?.data ?? []} />
+                </div>
+                <div className="scrollbar-thin hidden overflow-x-auto md:block">
+                  <Table className="min-w-[960px]">
+                    <TableHeader>
+                      {table.getHeaderGroups().map((hg) => (
+                        <TableRow key={hg.id}>
+                          {hg.headers.map((header) => (
+                            <TableHead key={header.id} className="whitespace-nowrap">{flexRender(header.column.columnDef.header, header.getContext())}</TableHead>
                           ))}
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-              <BookingsPagination page={page} limit={PAGE_SIZE} total={data?.total ?? 0} onPageChange={setPage} />
-            </>
-          )}
-        </CardContent>
+                      ))}
+                    </TableHeader>
+                    <TableBody>
+                      {table.getRowModel().rows.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={columns.length} className="py-12 text-center">
+                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                              <CalendarDays className="h-8 w-8 opacity-30" />
+                              <p className="text-sm">No bookings found.</p>
+                              <Button variant="outline" size="sm" asChild className="mt-1">
+                                <Link href="/dashboard/bookings/new"><Plus /> Add booking</Link>
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        table.getRowModel().rows.map((row) => (
+                          <TableRow key={row.id}>
+                            {row.getVisibleCells().map((cell) => (
+                              <TableCell key={cell.id} className="whitespace-nowrap">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                            ))}
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+                <BookingsPagination page={page} limit={PAGE_SIZE} total={data?.total ?? 0} onPageChange={setPage} />
+              </>
+            )}
+          </CardContent>
+        </FilterResults>
       </Card>
 
       <CancelDialog booking={cancelTarget} open={cancelTarget !== null} onOpenChange={(v) => { if (!v) setCancelTarget(null); }} />

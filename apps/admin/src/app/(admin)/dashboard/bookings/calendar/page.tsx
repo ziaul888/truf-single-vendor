@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export default function CalendarPage() {
   // The month plus a week either side, so the grid's spill-over days and week view are covered (API max 62 days).
   const monthStart = `${year}-${pad(month)}-01`;
   const monthEnd   = addDays(`${month === 12 ? year + 1 : year}-${pad(month === 12 ? 1 : month + 1)}-01`, -1);
-  const { data, isLoading, isError, refetch } = useSlotCalendar({
+  const { data, isLoading, isError, isFetching, refetch } = useSlotCalendar({
     from: addDays(monthStart, -7),
     to: addDays(monthEnd, 7),
     groundId: groundFilter === "all" ? undefined : groundFilter,
@@ -206,72 +207,74 @@ export default function CalendarPage() {
         )}
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon, text }) => (
-          <StatCard key={label} title={label} value={String(value)} icon={Icon} valueClassName={text} loading={isLoading} />
-        ))}
-      </div>
+      <FilterResults updating={isFetching} className="space-y-5">
+        {/* Stats row */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map(({ label, value, icon: Icon, text }) => (
+            <StatCard key={label} title={label} value={String(value)} icon={Icon} valueClassName={text} loading={isLoading} />
+          ))}
+        </div>
 
-      {/* Calendar body */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        {/* Main grid */}
-        <div className="flex-1 min-w-0">
-          {isLoading ? (
-            <div className="h-[520px] animate-pulse rounded-xl bg-muted" />
-          ) : view === "month" ? (
-            <MonthGrid
-              slots={slots}
-              selectedDate={selectedDate}
-              currentMonth={currentDate}
-              totalSlotsFor={totalSlotsFor}
-              onSelectDate={selectDate}
-            />
-          ) : view === "week" ? (
-            <WeekGrid
-              slots={slots}
-              selectedDate={selectedDate}
-              currentWeekDate={currentDate}
-              onSelectDate={(d) => { selectDate(d); setCurrentDate(new Date(d + "T00:00:00")); }}
-            />
-          ) : (
-            /* Day view — reuse DayPanel full-width */
-            <div className="rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-3 mb-5 pb-4 border-b">
-                <CalendarDays className="h-5 w-5 text-primary" />
-                <div>
-                  <h2 className="font-semibold text-base">
-                    {new Date(selectedDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">All slot activity for this day</p>
+        {/* Calendar body */}
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          {/* Main grid */}
+          <div className="flex-1 min-w-0">
+            {isLoading ? (
+              <div className="h-[520px] animate-pulse rounded-xl bg-muted" />
+            ) : view === "month" ? (
+              <MonthGrid
+                slots={slots}
+                selectedDate={selectedDate}
+                currentMonth={currentDate}
+                totalSlotsFor={totalSlotsFor}
+                onSelectDate={selectDate}
+              />
+            ) : view === "week" ? (
+              <WeekGrid
+                slots={slots}
+                selectedDate={selectedDate}
+                currentWeekDate={currentDate}
+                onSelectDate={(d) => { selectDate(d); setCurrentDate(new Date(d + "T00:00:00")); }}
+              />
+            ) : (
+              /* Day view — reuse DayPanel full-width */
+              <div className="rounded-xl border bg-card p-5">
+                <div className="flex items-center gap-3 mb-5 pb-4 border-b">
+                  <CalendarDays className="h-5 w-5 text-primary" />
+                  <div>
+                    <h2 className="font-semibold text-base">
+                      {new Date(selectedDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">All slot activity for this day</p>
+                  </div>
                 </div>
+                <DayPanel
+                  slots={slots}
+                  selectedDate={selectedDate}
+                  grounds={grounds}
+                  groundFilter={groundFilter}
+                  totalSlotsFor={totalSlotsFor}
+                  onGroundFilter={setGroundFilter}
+                />
               </div>
+            )}
+          </div>
+
+          {/* Right sidebar (under the grid below lg) — hidden on day view */}
+          {view !== "day" && (
+            <div ref={dayPanelRef} className="flex shrink-0 scroll-mt-4 flex-col gap-0 lg:w-64 xl:w-72">
               <DayPanel
                 slots={slots}
                 selectedDate={selectedDate}
                 grounds={grounds}
                 groundFilter={groundFilter}
                 totalSlotsFor={totalSlotsFor}
-                onGroundFilter={setGroundFilter}
+                onGroundFilter={(id) => { setGroundFilter(id); }}
               />
             </div>
           )}
         </div>
-
-        {/* Right sidebar (under the grid below lg) — hidden on day view */}
-        {view !== "day" && (
-          <div ref={dayPanelRef} className="flex shrink-0 scroll-mt-4 flex-col gap-0 lg:w-64 xl:w-72">
-            <DayPanel
-              slots={slots}
-              selectedDate={selectedDate}
-              grounds={grounds}
-              groundFilter={groundFilter}
-              totalSlotsFor={totalSlotsFor}
-              onGroundFilter={(id) => { setGroundFilter(id); }}
-            />
-          </div>
-        )}
-      </div>
+      </FilterResults>
     </div>
   );
 }

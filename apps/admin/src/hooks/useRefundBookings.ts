@@ -17,7 +17,7 @@ export function useRefundBookings(filters: RefundBookingFilters) {
   const { client, scope } = useDashboardApi();
   return useQuery<RefundBookingPage>({
     queryKey: [...scope, "bookings", "refunds", filters],
-    queryFn: async () => (await client.get("/admin/bookings/refunds", { params: filters })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/bookings/refunds", { params: filters, signal })).data.data,
     placeholderData: keepPreviousData,
   });
 }

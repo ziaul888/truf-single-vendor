@@ -51,8 +51,8 @@ export function useBookings(filters: BookingFilters = {}, { enabled = true } = {
   const { client, scope } = useDashboardApi();
   return useQuery<BookingPage>({
     queryKey: [...scope, ...BOOKINGS_KEY, "list", filters],
-    queryFn: async () =>
-      (await client.get("/admin/bookings", { params: cleanParams(filters) })).data.data,
+    queryFn: async ({ signal }) =>
+      (await client.get("/admin/bookings", { params: cleanParams(filters), signal })).data.data,
     placeholderData: keepPreviousData,
     enabled,
   });

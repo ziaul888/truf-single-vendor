@@ -29,7 +29,7 @@ export function useReportSummary(period: ReportPeriod) {
   const { client, scope } = useDashboardApi();
   return useQuery<ReportSummary>({
     queryKey: [...scope, "reports", "summary", period],
-    queryFn: async () => (await client.get("/admin/reports/summary", { params: period })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/reports/summary", { params: period, signal })).data.data,
   });
 }
 
@@ -38,7 +38,7 @@ export function useRevenueSeries(period: ReportPeriod, groupBy?: GroupBy) {
   const { client, scope } = useDashboardApi();
   return useQuery<Series<RevenuePoint>>({
     queryKey: [...scope, "reports", "revenue", period, groupBy],
-    queryFn: async () => (await client.get("/admin/reports/revenue", { params: { ...period, groupBy } })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/reports/revenue", { params: { ...period, groupBy }, signal })).data.data,
   });
 }
 
@@ -46,7 +46,7 @@ export function useBookingSeries(period: ReportPeriod, groupBy?: GroupBy) {
   const { client, scope } = useDashboardApi();
   return useQuery<Series<BookingPoint>>({
     queryKey: [...scope, "reports", "bookings", period, groupBy],
-    queryFn: async () => (await client.get("/admin/reports/bookings", { params: { ...period, groupBy } })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/reports/bookings", { params: { ...period, groupBy }, signal })).data.data,
   });
 }
 
@@ -54,6 +54,6 @@ export function useGroundReport(period: ReportPeriod) {
   const { client, scope } = useDashboardApi();
   return useQuery<GroundReport[]>({
     queryKey: [...scope, "reports", "grounds", period],
-    queryFn: async () => (await client.get("/admin/reports/grounds", { params: period })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/reports/grounds", { params: period, signal })).data.data,
   });
 }

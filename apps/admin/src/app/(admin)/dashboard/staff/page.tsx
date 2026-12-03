@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -88,39 +89,41 @@ function StaffManager({ currentUserId }: { currentUserId: string }) {
         </div>
       </div>
 
-      <Card className="overflow-hidden">
-        {users.isLoading ? (
-          <CenteredSpinner />
-        ) : users.isError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 text-sm"
-          >
-            <p className="text-destructive">{toApiFailure(users.error).error}</p>
-            <Button variant="outline" size="sm" disabled={users.isFetching} onClick={() => void users.refetch()}>Try again</Button>
-          </div>
-        ) : result && result.data.length > 0 ? (
-          <UsersTable
-            users={result.data}
-            currentUserId={currentUserId}
-            onEdit={(user) => setSheet({ open: true, user })}
-            onResetPassword={setResetting}
-            onToggleActive={onToggleActive}
-          />
-        ) : (
-          <UsersEmptyState searching={!!debouncedSearch.trim()} />
-        )}
-      </Card>
+      <FilterResults updating={users.isFetching || search !== debouncedSearch} className="space-y-5">
+        <Card className="overflow-hidden">
+          {users.isLoading ? (
+            <CenteredSpinner />
+          ) : users.isError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 text-sm"
+            >
+              <p className="text-destructive">{toApiFailure(users.error).error}</p>
+              <Button variant="outline" size="sm" disabled={users.isFetching} onClick={() => void users.refetch()}>Try again</Button>
+            </div>
+          ) : result && result.data.length > 0 ? (
+            <UsersTable
+              users={result.data}
+              currentUserId={currentUserId}
+              onEdit={(user) => setSheet({ open: true, user })}
+              onResetPassword={setResetting}
+              onToggleActive={onToggleActive}
+            />
+          ) : (
+            <UsersEmptyState searching={!!debouncedSearch.trim()} />
+          )}
+        </Card>
 
-      {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-          <p>
-            Showing {result ? (result.total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1) : 0}–
-            {result ? Math.min(page * PAGE_SIZE, result.total) : 0} of {result?.total ?? 0} staff
-          </p>
-          <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
-        </div>
-      )}
+        {totalPages > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+            <p>
+              Showing {result ? (result.total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1) : 0}–
+              {result ? Math.min(page * PAGE_SIZE, result.total) : 0} of {result?.total ?? 0} staff
+            </p>
+            <PaginationControls page={page} totalPages={totalPages} onChange={setPage} />
+          </div>
+        )}
+      </FilterResults>
 
       <UserFormSheet
         open={sheet.open}

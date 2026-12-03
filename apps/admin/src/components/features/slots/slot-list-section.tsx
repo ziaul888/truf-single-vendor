@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { useState } from "react";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
@@ -48,7 +49,7 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
 
   const { data: grounds } = useGrounds();
   const enabled = audience === "staff" || !isUserPending;
-  const { data, isPending, isPlaceholderData, isError, refetch } = useSlots(
+  const { data, isPending, isFetching, isPlaceholderData, isError, refetch } = useSlots(
     {
       groundId,
       date,
@@ -138,101 +139,103 @@ export function SlotListSection({ readOnly = false }: { readOnly?: boolean }) {
       {selectedSlots.length > 0 && <SlotBulkBar selected={selectedSlots} onDone={clearSelection} onDiscount={editDiscount} />}
 
       {/* Table */}
-      <Card className="overflow-hidden">
-        {isError ? (
-          <SettingsLoadError what="slots" onRetry={() => refetch()} />
-        ) : loading ? (
-          <div aria-hidden className="space-y-px p-4">{Array.from({ length: PAGE_SIZE }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
-        ) : (
-          <>
-            <div className="md:hidden">
-              {selectable.length > 0 && (
-                <label className="flex cursor-pointer items-center gap-3 border-b bg-muted/30 px-4 py-2.5 text-sm text-muted-foreground">
-                  <Checkbox checked={allSelected} onCheckedChange={(v) => toggleAll(v === true)} />
-                  Select all on this page
-                </label>
-              )}
-              <SlotCardList slots={slotRows} selected={selected} showGround={hasGroundChoice(grounds)} onToggle={toggleOne}
-                onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} onDiscount={editDiscount} readOnly={readOnly} />
-            </div>
-            <Table className="hidden md:table">
-              <TableHeader>
-                <TableRow className="bg-muted/30">
-                  {!readOnly && <TableHead className="w-10">
-                    <Checkbox
-                      aria-label="Select all slots on this page"
-                      checked={allSelected}
-                      disabled={selectable.length === 0}
-                      onCheckedChange={(v) => toggleAll(v === true)}
-                    />
-                  </TableHead>}
-                  <TableHead>Slot time</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Ground</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Booking ID</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead>Status</TableHead>
-                  {!readOnly && <TableHead className="text-right">Actions</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {slotRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={readOnly ? 7 : 9} className="py-12 text-center">
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <SearchX className="h-8 w-8 opacity-30" />
-                        <p className="text-sm">No slots found for this filter.</p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  slotRows.map((slot) => (
-                    <TableRow key={slot.id} className={slot.status === "blocked" ? "opacity-60" : ""} data-state={selected.has(slot.id) ? "selected" : undefined}>
-                      {!readOnly && <TableCell>
-                        <Checkbox
-                          aria-label={`Select ${slotTimeLabel(slot)}`}
-                          checked={isSelectable(slot) && selected.has(slot.id)}
-                          disabled={!isSelectable(slot)}
-                          onCheckedChange={(v) => toggleOne(slot.id, v === true)}
-                        />
-                      </TableCell>}
-                      <TableCell className="font-medium whitespace-nowrap">{slotTimeLabel(slot)}</TableCell>
-                      <TableCell className="text-sm">{durationLabel(slot.durationMinutes)}</TableCell>
-                      <TableCell className="text-sm">{slot.groundName}</TableCell>
-                      <TableCell className="text-sm"><SlotCustomer slot={slot} /></TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {slot.booking ? (
-                          <Link href={`/dashboard/bookings/${slot.booking.id}`} className="text-primary hover:underline">#{slot.booking.bookingNumber}</Link>
-                        ) : <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="text-sm font-medium whitespace-nowrap"><SlotPrice slot={slot} formatPrice={slotPriceLabel} showPercent /></TableCell>
-                      <TableCell><SlotStatusPill slot={slot} /></TableCell>
-                      {!readOnly && <TableCell className="text-right">
-                        <SlotRowActions slot={slot} onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} onDiscount={editDiscount && canDiscountSlot(slot) ? () => editDiscount([slot]) : undefined} />
-                      </TableCell>}
-                    </TableRow>
-                  ))
+      <FilterResults updating={isFetching && loading}>
+        <Card className="overflow-hidden">
+          {isError ? (
+            <SettingsLoadError what="slots" onRetry={() => refetch()} />
+          ) : loading ? (
+            <div aria-hidden className="space-y-px p-4">{Array.from({ length: PAGE_SIZE }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div>
+          ) : (
+            <>
+              <div className="md:hidden">
+                {selectable.length > 0 && (
+                  <label className="flex cursor-pointer items-center gap-3 border-b bg-muted/30 px-4 py-2.5 text-sm text-muted-foreground">
+                    <Checkbox checked={allSelected} onCheckedChange={(v) => toggleAll(v === true)} />
+                    Select all on this page
+                  </label>
                 )}
-              </TableBody>
-            </Table>
-          </>
-        )}
-        {!isError && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-            <p role="status" className="text-sm text-muted-foreground">
-              {loading ? "Loading slots…" : (
-                <>
-                  {total > 0 ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} slots` : "Showing 0 slots"}
-                  {" · "}<span className="font-medium">{groundName}</span>
-                  {" · "}{formatSlotDate(date)}
-                </>
-              )}
-            </p>
-            <PaginationControls page={page} totalPages={totalPages} disabled={loading} onChange={(next) => { setPage(next); clearSelection(); }} />
-          </div>
-        )}
-      </Card>
+                <SlotCardList slots={slotRows} selected={selected} showGround={hasGroundChoice(grounds)} onToggle={toggleOne}
+                  onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} onDiscount={editDiscount} readOnly={readOnly} />
+              </div>
+              <Table className="hidden md:table">
+                <TableHeader>
+                  <TableRow className="bg-muted/30">
+                    {!readOnly && <TableHead className="w-10">
+                      <Checkbox
+                        aria-label="Select all slots on this page"
+                        checked={allSelected}
+                        disabled={selectable.length === 0}
+                        onCheckedChange={(v) => toggleAll(v === true)}
+                      />
+                    </TableHead>}
+                    <TableHead>Slot time</TableHead>
+                    <TableHead>Duration</TableHead>
+                    <TableHead>Ground</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Booking ID</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Status</TableHead>
+                    {!readOnly && <TableHead className="text-right">Actions</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {slotRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={readOnly ? 7 : 9} className="py-12 text-center">
+                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                          <SearchX className="h-8 w-8 opacity-30" />
+                          <p className="text-sm">No slots found for this filter.</p>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    slotRows.map((slot) => (
+                      <TableRow key={slot.id} className={slot.status === "blocked" ? "opacity-60" : ""} data-state={selected.has(slot.id) ? "selected" : undefined}>
+                        {!readOnly && <TableCell>
+                          <Checkbox
+                            aria-label={`Select ${slotTimeLabel(slot)}`}
+                            checked={isSelectable(slot) && selected.has(slot.id)}
+                            disabled={!isSelectable(slot)}
+                            onCheckedChange={(v) => toggleOne(slot.id, v === true)}
+                          />
+                        </TableCell>}
+                        <TableCell className="font-medium whitespace-nowrap">{slotTimeLabel(slot)}</TableCell>
+                        <TableCell className="text-sm">{durationLabel(slot.durationMinutes)}</TableCell>
+                        <TableCell className="text-sm">{slot.groundName}</TableCell>
+                        <TableCell className="text-sm"><SlotCustomer slot={slot} /></TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {slot.booking ? (
+                            <Link href={`/dashboard/bookings/${slot.booking.id}`} className="text-primary hover:underline">#{slot.booking.bookingNumber}</Link>
+                          ) : <span className="text-muted-foreground">—</span>}
+                        </TableCell>
+                        <TableCell className="text-sm font-medium whitespace-nowrap"><SlotPrice slot={slot} formatPrice={slotPriceLabel} showPercent /></TableCell>
+                        <TableCell><SlotStatusPill slot={slot} /></TableCell>
+                        {!readOnly && <TableCell className="text-right">
+                          <SlotRowActions slot={slot} onHistory={setHistoryOf} onBlockBooked={setBlockingBooked} onDiscount={editDiscount && canDiscountSlot(slot) ? () => editDiscount([slot]) : undefined} />
+                        </TableCell>}
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </>
+          )}
+          {!isError && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+              <p role="status" className="text-sm text-muted-foreground">
+                {loading ? "Loading slots…" : (
+                  <>
+                    {total > 0 ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} slots` : "Showing 0 slots"}
+                    {" · "}<span className="font-medium">{groundName}</span>
+                    {" · "}{formatSlotDate(date)}
+                  </>
+                )}
+              </p>
+              <PaginationControls page={page} totalPages={totalPages} disabled={loading} onChange={(next) => { setPage(next); clearSelection(); }} />
+            </div>
+          )}
+        </Card>
+      </FilterResults>
       {discountSlots.length > 0 && <SlotDiscountDialog slots={discountSlots} onClose={() => setDiscountSlots([])} />}
       <SlotHistorySheet slot={historyOf} onClose={() => setHistoryOf(null)} />
       <BlockBookedSlotDialog slot={blockingBooked} onClose={() => setBlockingBooked(null)} />

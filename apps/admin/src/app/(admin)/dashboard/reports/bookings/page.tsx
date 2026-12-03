@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, CheckCircle, XCircle, Gauge } from "lucide-react";
@@ -37,44 +38,46 @@ export default function BookingsReportPage() {
         />
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Bookings" value={s ? String(s.bookings) : "—"} icon={CalendarDays}
-          trend={s?.bookingsTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
-        <StatCard title="Completion Rate" value={s?.completionRate != null ? `${s.completionRate.toFixed(1)}%` : "—"} icon={CheckCircle}
-          trend={s?.completionRate != null ? s.completionRateTrend : undefined} trendLabel={TREND_LABEL} loading={summary.isLoading}
-          note={s?.noShows != null ? `${s.noShows} no-show${s.noShows === 1 ? "" : "s"}` : undefined} />
-        <StatCard title="Cancellation Rate" value={s ? `${s.cancellationRate.toFixed(1)}%` : "—"} icon={XCircle} loading={summary.isLoading} />
-        <StatCard title="Utilization" value={utilization} icon={Gauge} loading={grounds.isLoading} />
-      </div>
+      <FilterResults updating={retrying} className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard title="Bookings" value={s ? String(s.bookings) : "—"} icon={CalendarDays}
+            trend={s?.bookingsTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
+          <StatCard title="Completion Rate" value={s?.completionRate != null ? `${s.completionRate.toFixed(1)}%` : "—"} icon={CheckCircle}
+            trend={s?.completionRate != null ? s.completionRateTrend : undefined} trendLabel={TREND_LABEL} loading={summary.isLoading}
+            note={s?.noShows != null ? `${s.noShows} no-show${s.noShows === 1 ? "" : "s"}` : undefined} />
+          <StatCard title="Cancellation Rate" value={s ? `${s.cancellationRate.toFixed(1)}%` : "—"} icon={XCircle} loading={summary.isLoading} />
+          <StatCard title="Utilization" value={utilization} icon={Gauge} loading={grounds.isLoading} />
+        </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="min-w-0 lg:col-span-3">
+        <div className="grid gap-4 lg:grid-cols-5">
+          <Card className="min-w-0 lg:col-span-3">
+            <CardHeader>
+              <CardTitle className="text-base font-medium">Booking Trends Over Time</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BookingTrendsChart data={series.data?.points} loading={series.isLoading} error={series.isError} />
+            </CardContent>
+          </Card>
+          <Card className="min-w-0 lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-base font-medium">Status Breakdown</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BookingStatusPieChart counts={s?.statusCounts} loading={summary.isLoading} error={summary.isError} />
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
           <CardHeader>
-            <CardTitle className="text-base font-medium">Booking Trends Over Time</CardTitle>
+            <CardTitle className="text-base font-medium">Ground Utilization</CardTitle>
           </CardHeader>
           <CardContent>
-            <BookingTrendsChart data={series.data?.points} loading={series.isLoading} error={series.isError} />
+            <GroundReportTable data={grounds.data} loading={grounds.isLoading} error={grounds.isError} mode="utilization" />
+            <p className="mt-3 text-xs text-muted-foreground">Hours booked out of hours open, leaving out blocked slots and closures.</p>
           </CardContent>
         </Card>
-        <Card className="min-w-0 lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base font-medium">Status Breakdown</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <BookingStatusPieChart counts={s?.statusCounts} loading={summary.isLoading} error={summary.isError} />
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-medium">Ground Utilization</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <GroundReportTable data={grounds.data} loading={grounds.isLoading} error={grounds.isError} mode="utilization" />
-          <p className="mt-3 text-xs text-muted-foreground">Hours booked out of hours open, leaving out blocked slots and closures.</p>
-        </CardContent>
-      </Card>
+      </FilterResults>
     </div>
   );
 }

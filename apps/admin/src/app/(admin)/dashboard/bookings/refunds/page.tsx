@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { Suspense, useState } from "react";
 import Link from "next/link";
@@ -170,65 +171,67 @@ function RefundBookingsView() {
         Send bKash or Nagad refunds in your wallet app, then mark each refund as sent here and record the reason.
       </p>
 
-      {refunds.isLoading || refunds.isPlaceholderData ? (
-        <RefundsLoading />
-      ) : refunds.isError ? (
-        <div
-          role="alert"
-          className="border-destructive/30 space-y-3 rounded-lg border p-6 text-center"
-        >
-          <AlertCircle className="text-destructive mx-auto h-7 w-7" />
-          <p className="text-sm">Refund bookings couldn&apos;t be loaded.</p>
-          <Button
-            variant="outline"
-            disabled={refunds.isFetching}
-            onClick={() => void refunds.refetch()}
+      <FilterResults updating={refunds.isFetching || search.trim() !== debouncedSearch} className="space-y-5">
+        {refunds.isLoading || refunds.isPlaceholderData ? (
+          <RefundsLoading />
+        ) : refunds.isError ? (
+          <div
+            role="alert"
+            className="border-destructive/30 space-y-3 rounded-lg border p-6 text-center"
           >
-            Try again
-          </Button>
-        </div>
-      ) : refunds.data?.data.length ? (
-        <>
-          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {refunds.data.data.map((booking) => (
-              <RefundBookingCard key={booking.id} booking={booking} dueOnly={status === "due"} method={method === "all" ? undefined : method} />
-            ))}
+            <AlertCircle className="text-destructive mx-auto h-7 w-7" />
+            <p className="text-sm">Refund bookings couldn&apos;t be loaded.</p>
+            <Button
+              variant="outline"
+              disabled={refunds.isFetching}
+              onClick={() => void refunds.refetch()}
+            >
+              Try again
+            </Button>
           </div>
-          <BookingsPagination
-            page={page}
-            limit={PAGE_SIZE}
-            total={refunds.data.total}
-            onPageChange={setPage}
-            noun="refund bookings"
-          />
-        </>
-      ) : (
-        <div className="rounded-lg border border-dashed px-4 py-10 text-center">
-          <Undo2 className="text-muted-foreground mx-auto mb-3 h-8 w-8" />
-          <p className="font-medium">
-            {filtered
-              ? "No matching refund bookings"
-              : status === "due"
-                ? "No wallet refunds waiting to be sent"
-                : "No refund bookings found"}
-          </p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {filtered
-              ? "Try a different search or clear the filters."
-              : "Bookings with refunded payments will appear here."}
-          </p>
-          {filtered && (
-            <Button variant="outline" className="mt-4" onClick={clearFilters}>
-              Clear filters
-            </Button>
-          )}
-          {page > 1 && (
-            <Button variant="outline" className="mt-4" onClick={() => setPage(page - 1)}>
-              Previous page
-            </Button>
-          )}
-        </div>
-      )}
+        ) : refunds.data?.data.length ? (
+          <>
+            <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {refunds.data.data.map((booking) => (
+                <RefundBookingCard key={booking.id} booking={booking} dueOnly={status === "due"} method={method === "all" ? undefined : method} />
+              ))}
+            </div>
+            <BookingsPagination
+              page={page}
+              limit={PAGE_SIZE}
+              total={refunds.data.total}
+              onPageChange={setPage}
+              noun="refund bookings"
+            />
+          </>
+        ) : (
+          <div className="rounded-lg border border-dashed px-4 py-10 text-center">
+            <Undo2 className="text-muted-foreground mx-auto mb-3 h-8 w-8" />
+            <p className="font-medium">
+              {filtered
+                ? "No matching refund bookings"
+                : status === "due"
+                  ? "No wallet refunds waiting to be sent"
+                  : "No refund bookings found"}
+            </p>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {filtered
+                ? "Try a different search or clear the filters."
+                : "Bookings with refunded payments will appear here."}
+            </p>
+            {filtered && (
+              <Button variant="outline" className="mt-4" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )}
+            {page > 1 && (
+              <Button variant="outline" className="mt-4" onClick={() => setPage(page - 1)}>
+                Previous page
+              </Button>
+            )}
+          </div>
+        )}
+      </FilterResults>
     </div>
   );
 }

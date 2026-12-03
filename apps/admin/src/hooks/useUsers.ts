@@ -26,9 +26,9 @@ export function useUsers(params: { page: number; limit: number; search: string }
   const { client, scope } = useDashboardApi();
   return useQuery<UsersPage>({
     queryKey: [...scope, ...USERS_KEY, params],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const search = params.search.trim() || undefined;
-      const { data } = await client.get("/admin/users", { params: { ...params, search } });
+      const { data } = await client.get("/admin/users", { params: { ...params, search }, signal });
       return data.data;
     },
     placeholderData: keepPreviousData,

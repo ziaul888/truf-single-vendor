@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -77,6 +78,7 @@ function CustomersView() {
   };
   const { data, isLoading, isError, isFetching, refetch } = useCustomers(filters);
   const customers = data?.data ?? [];
+  const updating = isFetching || search.trim() !== debouncedSearch;
 
   const update = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
   const hasFilters = search || tagF !== "all" || payF !== "all";
@@ -84,7 +86,7 @@ function CustomersView() {
   return (
     <div className="space-y-5">
       <DashboardPageHeader title="Customers" description="Manage customer records and booking history.">
-        <Button variant="outline" onClick={() => exportCSV(customers)} disabled={isLoading || customers.length === 0}
+        <Button variant="outline" onClick={() => exportCSV(customers)} disabled={updating || customers.length === 0}
           title="Exports the customers on this page">
           <Download /> Export CSV
         </Button>
@@ -130,25 +132,27 @@ function CustomersView() {
         </div>
       </div>
 
-      <Card className="overflow-hidden">
-        {isLoading ? (
-          <div className="space-y-px p-4">{[...Array(7)].map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}</div>
-        ) : isError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"
-          >
-            <p className="text-destructive">Failed to load customers.</p>
-            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
-          </div>
-        ) : (
-          <>
-            <CustomersTable customers={customers} sort={sort} onSort={update(setSort)} onAdd={() => setDrawerOpen(true)} />
-            <CustomersPagination page={data?.page ?? page} limit={data?.limit ?? PAGE_SIZE} total={data?.total ?? 0}
-              onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
-          </>
-        )}
-      </Card>
+      <FilterResults updating={updating}>
+        <Card className="overflow-hidden">
+          {isLoading ? (
+            <div className="space-y-px p-4">{[...Array(7)].map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}</div>
+          ) : isError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"
+            >
+              <p className="text-destructive">Failed to load customers.</p>
+              <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>Try again</Button>
+            </div>
+          ) : (
+            <>
+              <CustomersTable customers={customers} sort={sort} onSort={update(setSort)} onAdd={() => setDrawerOpen(true)} />
+              <CustomersPagination page={data?.page ?? page} limit={data?.limit ?? PAGE_SIZE} total={data?.total ?? 0}
+                onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+            </>
+          )}
+        </Card>
+      </FilterResults>
 
       <AddCustomerDrawer
         open={drawerOpen}

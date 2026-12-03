@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Banknote, Receipt, RotateCcw, Award } from "lucide-react";
@@ -38,75 +39,77 @@ export default function RevenueReportPage() {
         />
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Net Sales" value={s ? slotPriceLabel(s.revenue) : "—"} icon={Banknote}
-          trend={s?.revenueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
-        <StatCard title="Avg Booking Value" value={s ? slotPriceLabel(s.avgBookingValue) : "—"} icon={Receipt}
-          trend={s?.avgBookingValueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
-        <StatCard title="Refunds" value={s ? slotPriceLabel(s.refunds) : "—"} icon={RotateCcw} loading={summary.isLoading} />
-        <StatCard title="Top Ground" value={top && top.revenue > 0 ? top.groundName : "—"} icon={Award} loading={grounds.isLoading} />
-      </div>
+      <FilterResults updating={retrying} className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard title="Net Sales" value={s ? slotPriceLabel(s.revenue) : "—"} icon={Banknote}
+            trend={s?.revenueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
+          <StatCard title="Avg Booking Value" value={s ? slotPriceLabel(s.avgBookingValue) : "—"} icon={Receipt}
+            trend={s?.avgBookingValueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
+          <StatCard title="Refunds" value={s ? slotPriceLabel(s.refunds) : "—"} icon={RotateCcw} loading={summary.isLoading} />
+          <StatCard title="Top Ground" value={top && top.revenue > 0 ? top.groundName : "—"} icon={Award} loading={grounds.isLoading} />
+        </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-2">
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Card className="min-w-0 lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-base font-medium">
+                {series.data ? GROUP_LABEL[series.data.groupBy] : ""} Sales &amp; Bookings
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RevenueTrendChart data={series.data?.points} loading={series.isLoading} error={series.isError} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base font-medium">Where the money came from</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {summary.isLoading ? (
+                <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-6 animate-pulse rounded bg-muted" />)}</div>
+              ) : summary.isError ? (
+                <p role="alert" className="text-destructive">Couldn&apos;t load the payment breakdown.</p>
+              ) : !s ? (
+                <p className="text-muted-foreground">No data for this period.</p>
+              ) : (
+                <>
+                  {PAYMENT_METHODS.map((m) => (
+                    <div key={m} className="flex justify-between">
+                      <span className="text-muted-foreground">{PAYMENT_METHOD_LABEL[m]}</span>
+                      <span className="font-medium tabular-nums">{slotPriceLabel(s.revenueByMethod[m] ?? 0)}</span>
+                    </div>
+                  ))}
+                  <div className="space-y-2 border-t pt-3">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Received</span><span className="tabular-nums">{slotPriceLabel(s.received)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Refunded</span><span className="tabular-nums text-red-500">− {slotPriceLabel(s.refunds)}</span></div>
+                    <div className="flex justify-between text-base font-bold"><span>Net revenue</span><span className="tabular-nums">{slotPriceLabel(s.revenue)}</span></div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Each method is net of its refunds.</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
           <CardHeader>
-            <CardTitle className="text-base font-medium">
-              {series.data ? GROUP_LABEL[series.data.groupBy] : ""} Sales &amp; Bookings
-            </CardTitle>
+            <CardTitle className="text-base font-medium">Sales by Ground</CardTitle>
           </CardHeader>
           <CardContent>
-            <RevenueTrendChart data={series.data?.points} loading={series.isLoading} error={series.isError} />
+            <RevenueByGroundChart data={grounds.data} loading={grounds.isLoading} error={grounds.isError} />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-medium">Where the money came from</CardTitle>
+            <CardTitle className="text-base font-medium">Ground Performance</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {summary.isLoading ? (
-              <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-6 animate-pulse rounded bg-muted" />)}</div>
-            ) : summary.isError ? (
-              <p role="alert" className="text-destructive">Couldn&apos;t load the payment breakdown.</p>
-            ) : !s ? (
-              <p className="text-muted-foreground">No data for this period.</p>
-            ) : (
-              <>
-                {PAYMENT_METHODS.map((m) => (
-                  <div key={m} className="flex justify-between">
-                    <span className="text-muted-foreground">{PAYMENT_METHOD_LABEL[m]}</span>
-                    <span className="font-medium tabular-nums">{slotPriceLabel(s.revenueByMethod[m] ?? 0)}</span>
-                  </div>
-                ))}
-                <div className="space-y-2 border-t pt-3">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Received</span><span className="tabular-nums">{slotPriceLabel(s.received)}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Refunded</span><span className="tabular-nums text-red-500">− {slotPriceLabel(s.refunds)}</span></div>
-                  <div className="flex justify-between text-base font-bold"><span>Net revenue</span><span className="tabular-nums">{slotPriceLabel(s.revenue)}</span></div>
-                </div>
-                <p className="text-xs text-muted-foreground">Each method is net of its refunds.</p>
-              </>
-            )}
+          <CardContent>
+            <GroundReportTable data={grounds.data} loading={grounds.isLoading} error={grounds.isError} mode="revenue" />
           </CardContent>
         </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-medium">Sales by Ground</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RevenueByGroundChart data={grounds.data} loading={grounds.isLoading} error={grounds.isError} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-medium">Ground Performance</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <GroundReportTable data={grounds.data} loading={grounds.isLoading} error={grounds.isError} mode="revenue" />
-        </CardContent>
-      </Card>
+      </FilterResults>
     </div>
   );
 }

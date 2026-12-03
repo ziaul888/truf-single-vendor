@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
 import { useState } from "react";
 import Link from "next/link";
@@ -96,30 +97,32 @@ export default function ConfirmedPage() {
         )}
       </div>
 
-      {isLoading ? (
-        <div className="space-y-3">{[...Array(4)].map((_, i) => <div key={i} className="h-36 animate-pulse rounded-xl bg-muted" />)}</div>
-      ) : isError ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
-          <AlertCircle className="mx-auto mb-2 h-8 w-8 text-destructive" />
-          <p className="text-sm font-medium text-destructive">Failed to load bookings.</p>
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()} className="mt-3">Try again</Button>
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed p-12 text-center">
-          <CalendarCheck className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" />
-          <p className="text-lg font-semibold">{isFiltered ? "No results found" : "All caught up!"}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {isFiltered ? "Try adjusting your search or filter criteria." : "There are no pending bookings to review right now."}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {rows.map((booking) => (
-            <PendingBookingCard key={booking.id} booking={booking} onConfirm={setConfirmTarget} onDecline={setDeclineTarget} />
-          ))}
-          <BookingsPagination page={page} limit={PAGE_SIZE} total={data?.total ?? 0} onPageChange={setPage} noun="requests" />
-        </div>
-      )}
+      <FilterResults updating={isFetching || search.trim() !== debouncedSearch}>
+        {isLoading ? (
+          <div className="space-y-3">{[...Array(4)].map((_, i) => <div key={i} className="h-36 animate-pulse rounded-xl bg-muted" />)}</div>
+        ) : isError ? (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+            <AlertCircle className="mx-auto mb-2 h-8 w-8 text-destructive" />
+            <p className="text-sm font-medium text-destructive">Failed to load bookings.</p>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()} className="mt-3">Try again</Button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed p-12 text-center">
+            <CalendarCheck className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" />
+            <p className="text-lg font-semibold">{isFiltered ? "No results found" : "All caught up!"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {isFiltered ? "Try adjusting your search or filter criteria." : "There are no pending bookings to review right now."}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {rows.map((booking) => (
+              <PendingBookingCard key={booking.id} booking={booking} onConfirm={setConfirmTarget} onDecline={setDeclineTarget} />
+            ))}
+            <BookingsPagination page={page} limit={PAGE_SIZE} total={data?.total ?? 0} onPageChange={setPage} noun="requests" />
+          </div>
+        )}
+      </FilterResults>
 
       <ConfirmDialog booking={confirmTarget} open={confirmTarget !== null} onOpenChange={(v) => { if (!v) setConfirmTarget(null); }} />
       <CancelDialog mode="decline" booking={declineTarget} open={declineTarget !== null} onOpenChange={(v) => { if (!v) setDeclineTarget(null); }} />

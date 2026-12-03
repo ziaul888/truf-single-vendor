@@ -118,7 +118,7 @@ export function useSlotCalendar(params: { from: string; to: string; groundId?: s
   const { client, scope } = useDashboardApi();
   return useQuery<SlotCalendar>({
     queryKey: [...scope, "calendar", params],
-    queryFn: async () => (await client.get("/admin/slots/calendar", { params: cleanParams(params) })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/slots/calendar", { params: cleanParams(params), signal })).data.data,
     placeholderData: keepPreviousData,
   });
 }
@@ -183,7 +183,7 @@ export function useSlotEvents(filters: SlotEventFilters) {
   const { client, scope } = useDashboardApi();
   return useQuery<{ data: SlotEventListItem[]; total: number; page: number; limit: number }>({
     queryKey: [...scope, ...SLOTS_KEY, "events", filters],
-    queryFn: async () => (await client.get("/admin/slot-events", { params: cleanParams(filters) })).data.data,
+    queryFn: async ({ signal }) => (await client.get("/admin/slot-events", { params: cleanParams(filters), signal })).data.data,
     placeholderData: keepPreviousData,
   });
 }

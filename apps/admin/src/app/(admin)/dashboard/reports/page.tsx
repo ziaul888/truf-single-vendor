@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterResults } from "@/components/features/filter-results";
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,26 +62,28 @@ export default function ReportsPage() {
         />
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Sales" value={s ? slotPriceLabel(s.revenue) : "—"} icon={Banknote}
-          trend={s?.revenueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
-        <StatCard title="Bookings" value={s ? String(s.bookings) : "—"} icon={CalendarDays}
-          trend={s?.bookingsTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
-        <StatCard title="Avg Booking Value" value={s ? slotPriceLabel(s.avgBookingValue) : "—"} icon={Receipt}
-          trend={s?.avgBookingValueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
-        <StatCard title="Completion Rate" value={s?.completionRate != null ? `${s.completionRate.toFixed(1)}%` : "—"} icon={CheckCircle}
-          trend={s?.completionRate != null ? s.completionRateTrend : undefined} trendLabel={TREND_LABEL} loading={summary.isLoading}
-          note={s?.noShows != null ? `${s.noShows} no-show${s.noShows === 1 ? "" : "s"}` : undefined} />
-      </div>
+      <FilterResults updating={retrying} className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard title="Sales" value={s ? slotPriceLabel(s.revenue) : "—"} icon={Banknote}
+            trend={s?.revenueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
+          <StatCard title="Bookings" value={s ? String(s.bookings) : "—"} icon={CalendarDays}
+            trend={s?.bookingsTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
+          <StatCard title="Avg Booking Value" value={s ? slotPriceLabel(s.avgBookingValue) : "—"} icon={Receipt}
+            trend={s?.avgBookingValueTrend} trendLabel={TREND_LABEL} loading={summary.isLoading} />
+          <StatCard title="Completion Rate" value={s?.completionRate != null ? `${s.completionRate.toFixed(1)}%` : "—"} icon={CheckCircle}
+            trend={s?.completionRate != null ? s.completionRateTrend : undefined} trendLabel={TREND_LABEL} loading={summary.isLoading}
+            note={s?.noShows != null ? `${s.noShows} no-show${s.noShows === 1 ? "" : "s"}` : undefined} />
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-medium">Sales Trend</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RevenueTrendChart data={revenue.data?.points} loading={revenue.isLoading} error={revenue.isError} />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-medium">Sales Trend</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RevenueTrendChart data={revenue.data?.points} loading={revenue.isLoading} error={revenue.isError} />
+          </CardContent>
+        </Card>
+      </FilterResults>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {SUB_PAGES.map(({ label, description, href, icon: Icon, iconCls, bgCls }) => (

@@ -1,8 +1,9 @@
 "use client";
 
 import { DashboardPageHeader } from "@/components/features/dashboard/page-header";
-import { useState, useMemo } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
+import { FilterResults } from "@/components/features/filter-results";
 import { FilterMenu } from "@/components/features/filter-menu";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,15 +43,18 @@ export default function GroundsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [view,        setView]        = useState<"grid" | "table">("grid");
 
+  const filters = useMemo(() => ({ search, typeFilter, statusFilter }), [search, typeFilter, statusFilter]);
+  const appliedFilters = useDeferredValue(filters);
   const filtered = useMemo(() => {
+    const { search, typeFilter, statusFilter } = appliedFilters;
+    const q = search.toLowerCase();
     return (grounds ?? []).filter((g) => {
-      const q = search.toLowerCase();
       const matchSearch = !search || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q);
       const matchType   = typeFilter === "all"    || g.sport === typeFilter;
       const matchStatus = statusFilter === "all"  || (statusFilter === "active" ? g.isActive : !g.isActive);
       return matchSearch && matchType && matchStatus;
     });
-  }, [grounds, search, typeFilter, statusFilter]);
+  }, [grounds, appliedFilters]);
 
   const total    = grounds?.length ?? 0;
   const active   = grounds?.filter((g) => g.isActive).length ?? 0;
@@ -171,70 +175,72 @@ export default function GroundsPage() {
       </div>
 
       {/* Content */}
-      {isLoading ? (
-        view === "grid" ? (
+      <FilterResults updating={isFetching || filters !== appliedFilters} className="space-y-6">
+        {isLoading ? (
+          view === "grid" ? (
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Card key={i} className="overflow-hidden p-0">
+                  <div className="h-44 animate-pulse bg-muted" />
+                  <CardContent className="space-y-3 p-4">
+                    {SKELETON_WIDTHS.map((w, j) => (
+                      <div key={j} className={cn("h-4 animate-pulse rounded bg-muted", w)} />
+                    ))}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
+              ))}
+            </div>
+          )
+        ) : isError ? (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-10 text-center">
+            <AlertCircle className="mx-auto mb-3 h-10 w-10 text-destructive" />
+            <p className="font-semibold text-destructive">Failed to load grounds</p>
+            <p className="mt-1 text-sm text-muted-foreground">Please refresh the page or try again later.</p>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()} className="mt-4">Try again</Button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed bg-muted/20 p-12 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+              <MapPin className="h-7 w-7 text-muted-foreground/60" />
+            </div>
+            <p className="text-lg font-semibold">No grounds found</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {hasFilters ? "Try adjusting or clearing your filters." : "Get started by adding your first ground."}
+            </p>
+            <div className="mt-4">
+              {hasFilters ? (
+                <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
+              ) : canEdit ? (
+                <Button size="sm" className="gap-2" asChild>
+                  <Link href="/dashboard/grounds/new"><PlusCircle className="h-4 w-4" />Add Ground</Link>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : view === "grid" ? (
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Card key={i} className="overflow-hidden p-0">
-                <div className="h-44 animate-pulse bg-muted" />
-                <CardContent className="space-y-3 p-4">
-                  {SKELETON_WIDTHS.map((w, j) => (
-                    <div key={j} className={cn("h-4 animate-pulse rounded bg-muted", w)} />
-                  ))}
-                </CardContent>
-              </Card>
+            {filtered.map((g) => (
+              <GroundCard key={g.id} ground={g} onToggleStatus={handleToggle} isPending={toggle.isPending} canEdit={canEdit} />
             ))}
           </div>
         ) : (
-          <div className="space-y-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        )
-      ) : isError ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-10 text-center">
-          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-destructive" />
-          <p className="font-semibold text-destructive">Failed to load grounds</p>
-          <p className="mt-1 text-sm text-muted-foreground">Please refresh the page or try again later.</p>
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()} className="mt-4">Try again</Button>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed bg-muted/20 p-12 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-            <MapPin className="h-7 w-7 text-muted-foreground/60" />
-          </div>
-          <p className="text-lg font-semibold">No grounds found</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {hasFilters ? "Try adjusting or clearing your filters." : "Get started by adding your first ground."}
-          </p>
-          <div className="mt-4">
-            {hasFilters ? (
-              <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
-            ) : canEdit ? (
-              <Button size="sm" className="gap-2" asChild>
-                <Link href="/dashboard/grounds/new"><PlusCircle className="h-4 w-4" />Add Ground</Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      ) : view === "grid" ? (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((g) => (
-            <GroundCard key={g.id} ground={g} onToggleStatus={handleToggle} isPending={toggle.isPending} canEdit={canEdit} />
-          ))}
-        </div>
-      ) : (
-        <GroundTable grounds={filtered} onToggleStatus={handleToggle} isPending={toggle.isPending} canEdit={canEdit} />
-      )}
+          <GroundTable grounds={filtered} onToggleStatus={handleToggle} isPending={toggle.isPending} canEdit={canEdit} />
+        )}
 
-      {!isLoading && !isError && filtered.length > 0 && (
-        <div className="flex justify-center">
-          <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs text-muted-foreground tabular-nums">
-            Showing <span className="font-semibold text-foreground">{filtered.length}</span> of {total} grounds
-          </span>
-        </div>
-      )}
+        {!isLoading && !isError && filtered.length > 0 && (
+          <div className="flex justify-center">
+            <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs text-muted-foreground tabular-nums">
+              Showing <span className="font-semibold text-foreground">{filtered.length}</span> of {total} grounds
+            </span>
+          </div>
+        )}
+      </FilterResults>
 
       <ConfirmDialog
         open={!!deactivating}
