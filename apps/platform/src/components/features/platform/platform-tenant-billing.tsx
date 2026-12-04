@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTenantActivity, useTenantBilling } from "@/hooks/usePlatformBilling";
-import { displayBillingDate, formatBdt, isFutureBillingDate } from "@/lib/platform-billing";
+import { displayBillingDate, formatBdt, isFutureBillingDate, latestFutureBillingDate } from "@/lib/platform-billing";
 import { Button } from "@/components/ui/button";
 import { BillingDialog } from "./platform-billing-dialog";
 import { BillingStatus } from "./billing-parts";
@@ -12,6 +12,11 @@ import { PlatformLoading, PlatformReadError } from "./platform-states";
 export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; tenantId: string }) {
   const query = useTenantBilling(userId, tenantId),
     sub = query.data?.subscription;
+  // A stored "cancelled" row keeps no access itself, but it can be resumed
+  // until the later of its paidThrough / trialEndsOn dates.
+  const accessUntil = sub
+    ? latestFutureBillingDate(sub.paidThrough, sub.trialEndsOn)
+    : null;
   if (query.isError)
     return <PlatformReadError error={query.error} onRetry={() => query.refetch()} />;
   if (!query.data) return <PlatformLoading label="Loading turf billing" />;
@@ -40,12 +45,13 @@ export function PlatformTenantBilling({ userId, tenantId }: { userId?: string; t
         )}
       </div>
       {sub &&
-        sub.paidThrough &&
         (sub.status === "cancelled" || sub.status === "trial_ended") &&
-        isFutureBillingDate(sub.paidThrough) && (
+        accessUntil && (
           <p className="text-muted-foreground text-sm">
-            Paid access runs until {displayBillingDate(sub.paidThrough)}. You can assign a new
-            plan after that date.
+            {sub.status === "cancelled"
+              ? `This subscription was cancelled, but it can be resumed until ${displayBillingDate(accessUntil)}.`
+              : `Paid access runs until ${displayBillingDate(accessUntil)}.`}{" "}
+            You can assign a new plan after that date.
           </p>
         )}
       {sub ? (

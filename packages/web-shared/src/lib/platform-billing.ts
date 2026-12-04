@@ -59,3 +59,19 @@ export function isFutureBillingDate(value: string | null | undefined): boolean {
   if (!value) return false;
   return value.slice(0, 10) > billingTodayInput();
 }
+
+/**
+ * Later of the still-future billing dates (paidThrough / trialEndsOn), or
+ * null when neither remains. Cancel keeps access until this date and Resume
+ * restores a cancelled subscription until this date, so owner and platform
+ * copy must key off it — not off paidThrough alone, which is null for trials.
+ */
+export function latestFutureBillingDate(
+  ...values: (string | null | undefined)[]
+): string | null {
+  const future = values.filter(
+    (value): value is string => !!value && isFutureBillingDate(value),
+  );
+  if (!future.length) return null;
+  return [...future].sort().at(-1) ?? null;
+}

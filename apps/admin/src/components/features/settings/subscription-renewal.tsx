@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { toApiFailure } from "@/lib/api-error";
 import { ownerApi } from "@/lib/owner-api";
-import { displayBillingDate, formatBdt, isFutureBillingDate, subscriptionMethodLabels } from "@/lib/platform-billing";
+import { displayBillingDate, formatBdt, latestFutureBillingDate, subscriptionMethodLabels } from "@/lib/platform-billing";
 import type { ApiSuccess } from "@/types/api";
 import type {
   OwnerBilling,
@@ -188,8 +188,17 @@ function renewUnavailableReason(
   subscription: NonNullable<OwnerBilling["subscription"]>
 ): string {
   if (subscription.cancelAtPeriodEnd || subscription.status === "cancelled") {
-    if (subscription.paidThrough && isFutureBillingDate(subscription.paidThrough)) {
-      return `Paid access continues until ${displayBillingDate(subscription.paidThrough)}. To resume, ask your platform administrator to assign a new subscription.`;
+    // Same Resume semantics as the subscription page: a cancelled sub whose
+    // trial or paid period is still in the future can be resumed by the
+    // platform admin, and a still-active cancelled-renewal keeps access.
+    const accessUntil = latestFutureBillingDate(
+      subscription.paidThrough,
+      subscription.trialEndsOn,
+    );
+    if (accessUntil) {
+      return subscription.status === "cancelled"
+        ? `Your subscription was cancelled, but it can still be resumed until ${displayBillingDate(accessUntil)}. Ask your platform administrator to resume it.`
+        : `Renewal is cancelled. Access continues until ${displayBillingDate(accessUntil)}. To resume, ask your platform administrator to resume the subscription.`;
     }
     return "This subscription has ended. Contact your platform administrator to set up a new subscription.";
   }

@@ -155,9 +155,11 @@ export function PlatformCancellationForm({ userId, subscription, close, setBusy 
   return (
     <form onSubmit={submit} className="space-y-5">
       <p className="bg-muted rounded-xl p-3 text-sm leading-relaxed">
-        {subscription.trialEndsOn
-          ? "Ending this trial closes its billing period immediately. You can then assign another plan."
-          : "Paid periods remain valid until their end. Unpaid invoices will be voided."}
+        {subscription.trialEndsOn && isFutureBillingDate(subscription.trialEndsOn)
+          ? `Ending this trial stops renewal. Access continues until the trial ends on ${displayBillingDate(subscription.trialEndsOn)}.`
+          : subscription.trialEndsOn
+            ? "This trial has already ended."
+            : "Paid periods remain valid until their end. Unpaid invoices will be voided."}
       </p>
       <div className="space-y-2">
         <Label htmlFor="cancellation-reason">Reason</Label>

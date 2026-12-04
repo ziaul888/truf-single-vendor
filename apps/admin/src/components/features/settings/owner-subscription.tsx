@@ -7,7 +7,7 @@ import { PlanFeaturesList } from "@/components/plan-features-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ownerApi } from "@/lib/owner-api";
-import { displayBillingDate, formatBdt, isFutureBillingDate } from "@/lib/platform-billing";
+import { displayBillingDate, formatBdt, isFutureBillingDate, latestFutureBillingDate } from "@/lib/platform-billing";
 import type { ApiSuccess } from "@/types/api";
 import type { OwnerUser } from "@/types/owner";
 import type {
@@ -164,13 +164,22 @@ function CurrentPlan({
   features: OwnerUser["tenant"]["features"];
 }) {
   const trialEndsOn = subscription?.trialEndsOn;
-  // Key the reassurance off the paid period, not the status: the backend may
-  // flip status to "cancelled" at cancellation time while paidThrough is
-  // still in the future, and access still continues until then.
+  // Key the reassurance off the remaining period, not the status or
+  // paidThrough alone: the trial-aware cancel keeps a trial/paid sub
+  // "active" with cancelAtPeriodEnd while its trial or paid period is
+  // still in the future, and access continues until then. (A stored
+  // "cancelled" row keeps the old paidThrough-only reassurance: it has
+  // no access until an admin resumes it.)
+  const accessUntil = latestFutureBillingDate(
+    subscription?.paidThrough,
+    subscription?.trialEndsOn,
+  );
   const renewalCancelledButPaid =
-    (subscription?.cancelAtPeriodEnd || subscription?.status === "cancelled") &&
-    !!subscription?.paidThrough &&
-    isFutureBillingDate(subscription.paidThrough);
+    !!subscription &&
+    ((subscription.cancelAtPeriodEnd && !!accessUntil) ||
+      (subscription.status === "cancelled" &&
+        !!subscription.paidThrough &&
+        isFutureBillingDate(subscription.paidThrough)));
 
   return (
     <section
@@ -234,10 +243,10 @@ function CurrentPlan({
                 />
               )}
             </dl>
-            {renewalCancelledButPaid && subscription.paidThrough && (
+            {renewalCancelledButPaid && accessUntil && (
               <p className="text-muted-foreground text-sm">
-                Renewal is cancelled. Access continues until the paid period ends on{" "}
-                {displayBillingDate(subscription.paidThrough)}.
+                Renewal is cancelled. Access continues until{" "}
+                {displayBillingDate(accessUntil)}.
               </p>
             )}
           </div>
@@ -319,10 +328,18 @@ function SubscriptionInvoices({
 function renewalNote(subscription: OwnerBilling["subscription"]) {
   if (!subscription) return null;
   if (subscription.cancelAtPeriodEnd || subscription.status === "cancelled") {
-    // A cancelled subscription whose paid period is still in the future keeps
-    // its access until then; resuming needs a new subscription from the admin.
-    if (subscription.paidThrough && isFutureBillingDate(subscription.paidThrough)) {
-      return `Paid access continues until ${displayBillingDate(subscription.paidThrough)}. To resume your subscription, contact your platform administrator to assign a new subscription.`;
+    // A cancelled subscription whose trial or paid period is still in the
+    // future is resumable by the platform admin (Resume restores it with
+    // cancelAtPeriodEnd kept); it does not need a brand-new subscription.
+    // A still-active row with cancelAtPeriodEnd keeps access until then.
+    const accessUntil = latestFutureBillingDate(
+      subscription.paidThrough,
+      subscription.trialEndsOn,
+    );
+    if (accessUntil) {
+      return subscription.status === "cancelled"
+        ? `Your subscription was cancelled, but it can still be resumed until ${displayBillingDate(accessUntil)}. Ask your platform administrator to resume it.`
+        : `Renewal is cancelled. Access continues until ${displayBillingDate(accessUntil)}. To resume, ask your platform administrator to resume the subscription.`;
     }
     return "Your subscription has ended. Contact your platform administrator to set up a new subscription.";
   }
